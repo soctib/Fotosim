@@ -13,7 +13,8 @@ import type { LayerTone } from '../../model/dynamicRange';
 import { formatAperture, formatShutter } from '../../model/stops';
 import { formatNumber } from '../distance';
 import type { ElementId, Motion } from '../../model/types';
-import { focusOn, setAutofocus, setInfo } from '../../state/actions';
+import { loupeFactor, loupeSigma } from '../../model/loupe';
+import { focusOn, setAutofocus, setInfo, setLoupe } from '../../state/actions';
 import { FACE_DEPTH_M } from '../face';
 import { mountLightStepper } from '../lightStepper';
 import type { Store } from '../../state/store';
@@ -32,8 +33,11 @@ const SIGMA_PER_DISC = 0.5;
 /** A sideways smear of length L as a Gaussian: sigma ≈ L/√12 for a box, a bit more so it reads as motion. */
 const SIGMA_PER_SMEAR = 0.35;
 const MAX_BLUR_PX = 60;
-/** Below this sigma (px) a blur filter changes nothing visible – skip it. */
-const MIN_VISIBLE_SIGMA = 0.3;
+/**
+ * Below this sigma (px) a whole-frame blur should hardly show – skip it. WebKit draws every CSS blur
+ * from 0.1 to 1.5 px alike (about 1 px), so a tiny blur there would soften the frame far too much.
+ */
+const MIN_VISIBLE_SIGMA = 0.5;
 /**
  * Exposure is shown as a brightness factor on the sRGB colours. Light per stop doubles in linear terms,
  * but sRGB values are gamma-encoded (≈ linear^(1/2.2)), so one stop is a factor of 2^(1/2.2) ≈ 1.37 on
@@ -88,6 +92,7 @@ export function mountSim(root: HTMLElement, store: Store): void {
     </svg>
     <div class="sim-footer">
       <p class="sim-caption"></p>
+      <label class="toggle sim-loupe"><input type="checkbox" data-role="loupe"> ${t.sim.loupe}</label>
       <div data-role="light-stepper"></div>
     </div>`;
 
@@ -103,6 +108,11 @@ export function mountSim(root: HTMLElement, store: Store): void {
   const moveBackground = root.querySelector<SVGFEGaussianBlurElement>('#sim-move-background feGaussianBlur')!;
   const pixelate = root.querySelector<SVGFilterElement>('#sim-pixelate')!;
   const caption = root.querySelector<HTMLElement>('.sim-caption')!;
+  const loupeBox = root.querySelector<HTMLInputElement>('[data-role="loupe"]')!;
+  loupeBox.addEventListener('change', () => {
+    setLoupe(store, loupeBox.checked);
+    setInfo(store, 'loupe');
+  });
   // Shown in simplified mode only (CSS), where the scene panel is hidden.
   mountLightStepper(root.querySelector<HTMLElement>('[data-role="light-stepper"]')!, store);
   const layer = (id: ElementId | 'sky') => root.querySelector<SVGSVGElement>(`[data-layer="${id}"]`)!;
@@ -166,9 +176,12 @@ export function mountSim(root: HTMLElement, store: Store): void {
     const view = cropView(d, scenery, W, H);
     const zoomed = (svg: string) => (z === 1 ? svg : `<g transform="matrix(${z} 0 0 ${z} ${view.tx.toFixed(2)} ${view.ty.toFixed(2)})">${svg}</g>`);
 
-    const sigmaAt = (m: number) => Math.min(MAX_BLUR_PX, (d.blurFractionAt(m) / z) * W * SIGMA_PER_DISC);
+    // Loupe: every blur, the pixels and the grain drawn m× larger, so "just sharp" and "slightly soft" differ.
+    const m = store.get().ui.loupe ? loupeFactor((d.cocMm * z) / d.sensor.widthMm, W) : 1;
+    const L = (sigmaPx: number) => loupeSigma(sigmaPx, m);
+    const sigmaAt = (dist: number) => Math.min(MAX_BLUR_PX, L(d.blurFractionAt(dist) * W * SIGMA_PER_DISC) / z);
     const gain = (stops: number) => Math.min(MAX_BRIGHTNESS, Math.max(MIN_BRIGHTNESS, 2 ** (stops / DISPLAY_GAMMA)));
-    const moveSigma = (el: DerivedElement) => Math.min(MAX_BLUR_PX, el.movementBlurFractionOfWidth * W * SIGMA_PER_SMEAR);
+    const moveSigma = (el: DerivedElement) => Math.min(MAX_BLUR_PX, L(el.movementBlurFractionOfWidth * W * SIGMA_PER_SMEAR));
 
     // Sky (or wall) and open ground are always furthest back; they share the background's blur, smear and light.
     const bg = d.elements.find((e) => e.id === 'background')!;
@@ -176,7 +189,7 @@ export function mountSim(root: HTMLElement, store: Store): void {
     moveBackground.setAttribute('stdDeviation', `${bgMove.toFixed(2)} 0`);
     const filterFor = (el: DerivedElement, light: { exposureOffsetStops: number; tone: LayerTone }) =>
       `${toneCss(toneLine(gain(light.exposureOffsetStops), light.tone))} ` +
-      `blur(${Math.min(MAX_BLUR_PX, el.blurFractionOfWidth * W * SIGMA_PER_DISC).toFixed(2)}px)` +
+      `blur(${Math.min(MAX_BLUR_PX, L(el.blurFractionOfWidth * W * SIGMA_PER_DISC)).toFixed(2)}px)` +
       `${bgMove > 0.1 ? ' url(#sim-move-background)' : ''}`;
     const sky = layer('sky');
     sky.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -238,15 +251,15 @@ export function mountSim(root: HTMLElement, store: Store): void {
 
     // Quadratic so "low" noise stays nearly clean and "very high" is unmistakable.
     noise.style.opacity = Math.min(0.9, d.noise.amount ** 2 * 1.2).toFixed(3);
-    const pixelPx = W / d.resolution.pixelsAcross;
+    const pixelPx = (W * m) / d.resolution.pixelsAcross;
 
-    // Directional blur once the shutter is slower than the handheld limit.
+    // Directional blur once the shutter is slower than the handheld limit (under the loupe also below it).
     const k = d.shake.blurFactor;
-    const sigma = k > 1 ? Math.min(30, (k * W) / 1000) : 0;
+    const sigma = k > 1 || (m > 1 && Number.isFinite(k)) ? Math.min(30, L((k * W) / 1000)) : 0;
     shake.setAttribute('stdDeviation', `${sigma.toFixed(2)} 0`);
     // What blurs the whole frame alike – pixels, diffraction, lens, noise filter, film, scan. At
     // normal size it stays below a display pixel; digital zoom makes it show.
-    const system = Math.min(MAX_BLUR_PX, (d.resolution.systemBlurUm / 1000 / d.sensor.widthMm) * z * W * SIGMA_PER_DISC);
+    const system = Math.min(MAX_BLUR_PX, L((d.resolution.systemBlurUm / 1000 / d.sensor.widthMm) * z * W * SIGMA_PER_DISC));
     // Once one pixel of the file covers a few display pixels, show the pixels: sample each cell
     // once and fill the cell with it (last, like the sensor sampling the blurred image).
     const cell = pixelPx >= MIN_PIXEL_PX ? Math.max(2, Math.round(pixelPx)) : 0;
@@ -254,10 +267,13 @@ export function mountSim(root: HTMLElement, store: Store): void {
     // Noise sits in the file's pixels: one grain per display pixel at normal size (the file's pixels
     // are finer than that), one per drawn pixel cell once they show – aligned with the cells. Drawn
     // crisp (pixelated, in CSS): smoothing would blur the grain into soft blotches.
-    noise.style.backgroundSize = `${GRAIN_TILE * (cell || 1)}px`;
+    // Under the loupe (no pixels showing yet) the grain grows too, smoothly scaled: soft clumps, not squares that read as pixels.
+    const grain = cell || Math.max(1, Math.round(m / 2));
+    noise.style.backgroundSize = `${GRAIN_TILE * grain}px`;
+    noise.style.imageRendering = cell || grain === 1 ? '' : 'auto';
     const filters = [
       system >= MIN_VISIBLE_SIGMA ? `blur(${system.toFixed(2)}px)` : '',
-      sigma > 0 ? 'url(#sim-shake)' : '',
+      sigma >= MIN_VISIBLE_SIGMA ? 'url(#sim-shake)' : '',
       cell ? 'url(#sim-pixelate)' : '',
     ];
     image.style.filter = filters.filter(Boolean).join(' ');
@@ -270,6 +286,7 @@ export function mountSim(root: HTMLElement, store: Store): void {
       }),
     ];
     if (z > 1) parts.push(fill(t.sim.zoomCaption, { factor: formatNumber(z, z < 10 ? 1 : 0) }));
+    if (m > 1) parts.push(fill(t.sim.loupeCaption, { factor: formatNumber(m, m < 10 ? 1 : 0) }));
     if (d.shake.cls !== 'safe') parts.push(t.shake[d.shake.cls]);
     const names = (layers: Layer[]) =>
       joinNames(layers.map((id) => (id === 'sky' ? (scenery.indoor ? t.sim.layers.skyIndoor : t.sim.layers.sky) : t.sim.layers[id])));
@@ -332,6 +349,7 @@ export function mountSim(root: HTMLElement, store: Store): void {
   new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting)).observe(frame);
 
   store.subscribe((s, d) => {
+    loupeBox.checked = s.ui.loupe;
     motions = Object.fromEntries(s.scene.elements.map((e) => [e.id, e.motion])) as Record<PersonId, Motion>;
     schedule(d, sceneryFor(s.scene.lightPresetId));
     activity();

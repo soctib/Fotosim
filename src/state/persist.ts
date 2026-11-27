@@ -79,10 +79,11 @@ const CONTROL_VIEWS: ControlView[] = ['camera', 'sliders'];
 function parseUi(v: unknown, defaults: AppState['ui']): AppState['ui'] | null {
   if (!isObj(v)) return null;
   const controlView = optional(v.controlView, (x): x is ControlView => CONTROL_VIEWS.includes(x as ControlView), defaults.controlView);
+  const loupe = optional(v.loupe, isBool, defaults.loupe);
   const ok = isBool(v.logScale) && isBool(v.showDetails) && has(de.info, v.infoKey) && isBool(v.simple);
-  if (!ok || controlView === null) return null;
+  if (!ok || controlView === null || loupe === null) return null;
   const { logScale, showDetails, infoKey, simple } = v as unknown as AppState['ui'];
-  return { logScale, showDetails, infoKey, simple, controlView };
+  return { logScale, showDetails, infoKey, simple, controlView, loupe };
 }
 
 /**

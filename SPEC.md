@@ -107,6 +107,16 @@ one SVG transform enlarges it z× around the subject in focus (clamped to stay i
 covers ≥ 1.5 display pixels an SVG pixelate filter (sample and dilate) shows the pixels. The grain overlay sits above
 the filtered image, at the size of a file pixel once those exceed a display pixel.
 
+**Loupe** ("Lupe", checkbox in the caption row, persisted as `ui.loupe`, both modes): at normal size the circle of
+confusion is under a display pixel, so "just sharp", "slightly soft" and fine grain look the same. The loupe draws
+every blur (defocus per layer and part, movement, shake, the whole-frame system blur), the pixels and the grain as if
+the photo were shown m× larger, without cropping (`model/loupe.ts`): m makes the circle of confusion 3 display pixels
+wide (1–12×, from the image width; independent of digital zoom, which still multiplies on top). Small blurs grow the
+full m, strong ones at most 6 px more (`loupeSigma`), so an already blurred background stays recognisable. Shake shows
+below the handheld limit too. The grain grows m/2×, smoothly scaled (soft clumps, not squares that read as pixels).
+Exposure is untouched. The caption says "Lupe 6×"; toggling it shows its infobox text.
+Whole-frame blurs below 0.5 px sigma are skipped: WebKit draws every CSS blur from 0.1 to 1.5 px alike (≈ 1 px).
+
 ### 5. Infobox
 Shows the text for the **last clicked/tapped element**, filled with live values (`texts.info`, `fill()`).
 Foldable in both modes (folded, the summary just reads "Hilfe"). Folded, it sinks below every open box in its column.

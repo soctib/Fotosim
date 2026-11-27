@@ -419,6 +419,8 @@ export const de = {
     },
     caption: '{shutter} · {aperture} · ISO {iso}',
     zoomCaption: '{factor}× Digitalzoom',
+    loupe: 'Lupe',
+    loupeCaption: 'Lupe {factor}×',
     /** Layers beyond the dynamic range, named in the caption: "Himmel ausgebrannt". */
     layers: { sky: 'Himmel', skyIndoor: 'Wand', person1: 'Person 1', person2: 'Person 2', background: 'Hintergrund' },
     clipped: '{names} ausgebrannt',
@@ -515,6 +517,7 @@ export const de = {
     graph: 'Schärfekurve',
     graphSimple: 'Schärfentiefe',
     sim: 'Kamerabild',
+    loupe: 'Lupe',
     cameraPanel: 'Kamera von oben',
   },
 
@@ -573,6 +576,8 @@ export const de = {
       'Beim Nachführen bleibt die Schärfe auf dem gewählten Motiv, auch wenn es sich bewegt – an Kameras heißt das „AF-C“ oder kontinuierlicher Autofokus. Tippst du jetzt im Kamerabild auf etwas anderes, wird das verfolgt. Zum Scharfstellen von Hand: „Aus“.',
     cameraPanel:
       'Die Kamera von oben – so bedienst du sie auch in echt: Modusrad antippen oder drehen, die Einstellräder seitlich ziehen, Zoom- und Fokusring mit dem Finger drehen, ISO drücken und dann ein Rad drehen, den Blitz auf den Blitzschuh stecken. Was ein Rad tut, hängt vom Modus ab; was die Kamera selbst wählt, ist gesperrt.\n\nDas Objektiv ist maßstäblich zum Gehäuse gezeichnet. Die Frontlinse muss mindestens so groß sein wie die Eintrittspupille, Brennweite ÷ größte Blende – gerade {pupil}. Deshalb ist ein 400 mm f/2,8 so riesig, schwer und teuer.',
+    loupe:
+      'In normaler Größe ist der Zerstreuungskreis – die größte Unschärfe, die noch als scharf gilt – kleiner als ein Bildschirmpixel. Ob etwas knapp scharf oder schon leicht unscharf ist, siehst du deshalb kaum. Die Lupe zeigt Unschärfe, Verwacklung, Bewegung, Pixel und Korn vergrößert (um wie viel, steht unter dem Bild), als wäre das Foto riesig gedruckt und du gingst ganz nah heran – ohne den Ausschnitt zu ändern. Die Grenze „scharf“ wird so ein paar Pixel breit: Was knapp scharf ist, wirkt gerade eben weich, doppelt so unscharf sieht man deutlich.\n\nStarke Unschärfe wächst weniger mit, damit das Bild erkennbar bleibt. Die Belichtung ändert sich nicht. Übertrieben ist nur, wie genau du hinsiehst – die Rechnung bleibt dieselbe.',
     sim: 'Tippe auf eine Person oder den Hintergrund, um darauf scharfzustellen. So ungefähr sähe das Foto aus. Unschärfe, Helligkeit, Rauschen und Bildausschnitt kommen direkt aus den Einstellungen – die Figuren sind Comic, die Rechnung dahinter nicht.\n\nDie Figuren basieren auf „Personas“ von Draftbit (verändert), Lizenz CC BY 4.0.',
   },
 };

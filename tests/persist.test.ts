@@ -7,7 +7,7 @@ const changed = {
   ...initialState,
   camera: { ...initialState.camera, sensorId: 'fullFrame' as const, aperture: 2.8, mode: 'P' as const, afTarget: 'person2' as const, programShift: -2 },
   scene: { ...initialState.scene, lightPresetId: 'dusk', backlight: true },
-  ui: { ...initialState.ui, simple: false, showDetails: true, infoKey: 'graph' as const, controlView: 'sliders' as const },
+  ui: { ...initialState.ui, simple: false, showDetails: true, infoKey: 'graph' as const, controlView: 'sliders' as const, loupe: true },
 };
 
 describe('parseState', () => {
@@ -107,5 +107,16 @@ describe('parseState: camera panel', () => {
     expect(parseState(JSON.stringify(badView), initialState)!.ui).toEqual(initialState.ui);
     const badShift = { ...changed, camera: { ...changed.camera, programShift: 1.5 } };
     expect(parseState(JSON.stringify(badShift), initialState)!.camera).toEqual(initialState.camera);
+  });
+});
+
+describe('parseState: loupe', () => {
+  it('keeps the loupe, fills it in for older states and rejects a wrong one', () => {
+    expect(parseState(JSON.stringify(changed), initialState)!.ui.loupe).toBe(true);
+    const old = JSON.parse(JSON.stringify(changed));
+    delete old.ui.loupe;
+    expect(parseState(JSON.stringify(old), initialState)!.ui.loupe).toBe(false);
+    const bad = { ...changed, ui: { ...changed.ui, loupe: 'yes' } };
+    expect(parseState(JSON.stringify(bad), initialState)!.ui).toEqual(initialState.ui);
   });
 });

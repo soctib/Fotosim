@@ -102,6 +102,10 @@ export function setShowDetails(store: Store, showDetails: boolean): void {
   store.update((s) => ({ ...s, ui: { ...s.ui, showDetails } }));
 }
 
+export function setLoupe(store: Store, loupe: boolean): void {
+  store.update((s) => ({ ...s, ui: { ...s.ui, loupe } }));
+}
+
 /** Show the infobox text for the element the user just touched. */
 export function setInfo(store: Store, infoKey: InfoKey): void {
   if (store.get().ui.infoKey !== infoKey) store.update((s) => ({ ...s, ui: { ...s.ui, infoKey } }));

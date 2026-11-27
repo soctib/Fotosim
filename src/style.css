@@ -1802,3 +1802,7 @@ body.cam-view.cam-covers-focal [data-field='focal'],
 body.cam-view.cam-covers-focus [data-field='focus'] {
   display: none;
 }
+.sim-loupe {
+  flex: none;
+  white-space: nowrap;
+}

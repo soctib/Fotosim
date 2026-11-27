@@ -21,6 +21,8 @@ export interface AppState {
     simple: boolean;
     /** Controls column: the camera seen from above ('camera') or the sliders ('sliders'). */
     controlView: ControlView;
+    /** Camera image: show blur, pixels and grain magnified (see model/loupe.ts). */
+    loupe: boolean;
   };
 }
 
@@ -54,7 +56,7 @@ export const initialState: AppState = {
       { id: 'background', distanceM: 50, visible: true, motion: 'frozen' },
     ],
   },
-  ui: { logScale: true, showDetails: false, infoKey: 'graph', simple: false, controlView: 'camera' },
+  ui: { logScale: true, showDetails: false, infoKey: 'graph', simple: false, controlView: 'camera', loupe: false },
 };
 
 type Listener = (state: AppState, derived: Derived) => void;
