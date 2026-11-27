@@ -88,6 +88,18 @@ export const LENS_SHAPES: Record<LensKind, LensShape> = {
     extensionMm: 0,
     sections: [s('mount', 6, 64), s('barrel', 28, 80, { d0Mm: 72 }), s('collar', 12, 86), s('barrel', 10, 84), s('zoom', 32, 88), s('barrel', 14, 88), s('focus', 26, 88), s('barrel', 30, 88), s('front', 42, 88)],
   },
+  // e.g. Sigma 120–300 F2.8 DG OS HSM Sport (121.4 × 290.5 mm): zooms internally
+  teleZoom300_28: {
+    focalMm: [120, 300],
+    extensionMm: 0,
+    sections: [s('mount', 6, 64), s('barrel', 34, 92, { d0Mm: 74 }), s('collar', 14, 100), s('barrel', 30, 96), s('zoom', 40, 104), s('barrel', 20, 106), s('focus', 30, 110), s('barrel', 30, 114, { d0Mm: 110 }), s('front', 86.5, 121.4)],
+  },
+  // e.g. Sigma 200–500 F2.8 EX DG (236 × 726 mm): zooms internally
+  superTeleZoom28: {
+    focalMm: [200, 500],
+    extensionMm: 0,
+    sections: [s('mount', 6, 68), s('barrel', 60, 100, { d0Mm: 82 }), s('collar', 18, 112), s('barrel', 80, 106), s('zoom', 60, 120), s('barrel', 60, 124), s('focus', 40, 130), s('barrel', 150, 236, { d0Mm: 130 }), s('front', 252, 236)],
+  },
   // e.g. Sony FE 300 GM
   tele300: {
     focalMm: [300, 300],

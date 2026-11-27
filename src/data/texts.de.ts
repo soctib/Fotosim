@@ -465,6 +465,8 @@ export const de = {
       wideZoom28: 'Weitwinkel-Zoom 14–24 mm f/2.8',
       standardZoom28: 'Standardzoom 24–70 mm f/2.8',
       teleZoom28: 'Telezoom 70–200 mm f/2.8',
+      teleZoom300_28: 'Telezoom 120–300 mm f/2.8',
+      superTeleZoom28: 'Supertele-Zoom 200–500 mm f/2.8',
       tele300: 'Lichtstarkes Tele 300 mm f/2.8',
       fastTele: 'Lichtstarkes Supertele (z.B. 400 mm f/2.8)',
       widePrime: 'Weitwinkel-Festbrennweite 14–20 mm f/1.4',

@@ -51,6 +51,8 @@ export type LensKind =
   | 'wideZoom28'
   | 'standardZoom28'
   | 'teleZoom28'
+  | 'teleZoom300_28'
+  | 'superTeleZoom28'
   | 'tele300'
   | 'fastTele'
   | 'widePrime'
@@ -68,6 +70,10 @@ export const LENS_PRICES: Record<LensKind, PriceRange> = {
   wideZoom28: [1000, 2500],
   standardZoom28: [700, 2500],
   teleZoom28: [1500, 3000],
+  // e.g. Sigma 120–300 mm F2.8 DG OS HSM Sport
+  teleZoom300_28: [2800, 3600],
+  // e.g. Sigma 200–500 mm F2.8 EX DG
+  superTeleZoom28: [20000, 27000],
   // e.g. Sony FE 300 mm f/2.8 GM
   tele300: [6000, 7000],
   fastTele: [9000, 14000],
@@ -93,8 +99,9 @@ export const LENS_KINDS_BY_TYPE: Record<LensId, { maxEqMm: number; kind: LensKin
     { maxEqMm: 23, kind: 'wideZoom28' },
     { maxEqMm: 77, kind: 'standardZoom28' },
     { maxEqMm: 220, kind: 'teleZoom28' },
-    { maxEqMm: 330, kind: 'tele300' },
-    { maxEqMm: Infinity, kind: 'fastTele' },
+    // f/2.8 zooms do exist beyond 200 mm – big and rare, but still zooms.
+    { maxEqMm: 330, kind: 'teleZoom300_28' },
+    { maxEqMm: Infinity, kind: 'superTeleZoom28' },
   ],
   // f/1.4 primes only exist up to ~135 mm; longer, the nearest thing is a 300 or 400 mm f/2.8.
   prime: [

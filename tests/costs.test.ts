@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BODY_PRICES, LENS_PRICES, TRIPOD_PRICES } from '../src/data/prices';
-import { SENSOR_ORDER, SENSORS } from '../src/data/sensors';
+import { LENS_SHAPES } from '../src/data/lensShapes';
+import { EQUIVALENT_FOCAL_STEPS_MM, SENSOR_ORDER, SENSORS } from '../src/data/sensors';
 import { costs, lensKind, roundPrice } from '../src/model/costs';
 
 describe('roundPrice', () => {
@@ -24,12 +25,23 @@ describe('lensKind', () => {
     expect(lensKind('fastZoom', 24)).toBe('standardZoom28');
     expect(lensKind('fastZoom', 70)).toBe('standardZoom28');
     expect(lensKind('fastZoom', 135)).toBe('teleZoom28');
-    expect(lensKind('fastZoom', 300)).toBe('tele300');
-    expect(lensKind('fastZoom', 400)).toBe('fastTele');
+    expect(lensKind('fastZoom', 300)).toBe('teleZoom300_28');
+    expect(lensKind('fastZoom', 400)).toBe('superTeleZoom28');
     expect(lensKind('prime', 35)).toBe('prime35');
     expect(lensKind('prime', 85)).toBe('prime85');
     expect(lensKind('prime', 200)).toBe('tele300');
     expect(lensKind('prime', 400)).toBe('fastTele');
+  });
+});
+
+describe('zoom lens types', () => {
+  it('stay zooms at every focal length (the camera panel keeps its zoom ring)', () => {
+    for (const id of ['kit', 'fastZoom'] as const) {
+      for (const eq of EQUIVALENT_FOCAL_STEPS_MM) {
+        const [lo, hi] = LENS_SHAPES[lensKind(id, eq)].focalMm;
+        expect(hi, `${id} at ${eq} mm`).toBeGreaterThan(lo);
+      }
+    }
   });
 });
 
