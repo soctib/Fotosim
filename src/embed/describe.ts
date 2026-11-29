@@ -1,0 +1,172 @@
+// Embed API: Fotosim describes itself for assistants that drive or explain it (a tutor that can't see
+// the screen). The build writes it to dist/describe.json (vite.config.ts); it is not in the app bundle.
+// - manual: German Markdown, from data/manual.de.ts (labels from texts.de.ts).
+// - patchSchema: JSON Schema of `StatePatch` (the body of fotosim:set without type/v/id), with German
+//   descriptions, usable as an LLM tool's input schema. Built from protocol.ts, so it can't drift.
+
+import { CONTROLS, MANUAL_INTRO, PARTS, SECTIONS, type ManualEntry } from '../data/manual.de';
+import {
+  APERTURES,
+  CONTROL_VIEWS,
+  DIGITAL_ZOOM_RANGE,
+  DISTANCE_RANGE_M,
+  ELEMENT_IDS,
+  EQUIVALENT_FOCAL_STEPS_MM,
+  FILM_ISOS,
+  ISOS,
+  LENS_IDS,
+  LIGHT_PRESET_IDS,
+  MODES,
+  MOTIONS,
+  PROGRAM_SHIFT_RANGE,
+  PROTOCOL_VERSION,
+  SCANNER_IDS,
+  SENSOR_IDS,
+  SHUTTER_SPEEDS_S,
+  SIMPLE_MODE_FIELDS,
+  type ControlId,
+  type PartId,
+} from './protocol';
+
+export interface Description {
+  v: typeof PROTOCOL_VERSION;
+  /** App version and build, e.g. "1.0.0+3028bea". */
+  fotosim: string;
+  manual: string;
+  patchSchema: JsonSchema;
+}
+
+type JsonSchema = { [k: string]: unknown };
+
+const SIMPLE_OK = 'Auch im vereinfachten Modus erlaubt.';
+const SIMPLE_NO = 'Im vereinfachten Modus nur zusammen mit ui.simple = false (sonst Fehler "simple").';
+const simpleNote = (list: readonly string[], k: string) => (list.includes(k) ? SIMPLE_OK : SIMPLE_NO);
+
+const fmtShutter = (s: number) => (s >= 0.3 ? `${s}` : `1/${Math.round(1 / s)}`);
+
+/** A property with a German description and a note on simplified mode. */
+function prop(schema: JsonSchema, description: string, simple: string): JsonSchema {
+  return { ...schema, description: `${description} ${simple}` };
+}
+
+function cameraSchema(): JsonSchema {
+  const c = (k: string, schema: JsonSchema, d: string) => prop(schema, d, simpleNote(SIMPLE_MODE_FIELDS.camera, k));
+  const pos = { type: 'number', exclusiveMinimum: 0 };
+  const distance = { type: 'number', minimum: DISTANCE_RANGE_M.min, maximum: DISTANCE_RANGE_M.max };
+  return {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      sensorId: c('sensorId', { enum: [...SENSOR_IDS] }, 'Kameratyp (Sensor- bzw. Filmgröße). Ohne Brennweite im selben Patch bleibt der Bildwinkel erhalten.'),
+      lensId: c('lensId', { enum: [...LENS_IDS] }, 'Objektivtyp: kit = Kit-Zoom f/3.5–5.6, fastZoom = Profi-Zoom f/2.8, prime = Festbrennweite f/1.4. Bei Handys ignoriert.'),
+      equivalentFocalMm: c(
+        'equivalentFocalMm',
+        pos,
+        `Brennweite als Kleinbild-Entsprechung in mm (bequemer als focalLengthMm), z.B. ${EQUIVALENT_FOCAL_STEPS_MM.join(', ')}. Zooms nehmen jeden Wert im Bereich (sonst begrenzt), Festbrennweiten den nächsten Schritt, Handys die nächste eingebaute Kamera. Nicht zusammen mit focalLengthMm.`,
+      ),
+      focalLengthMm: c('focalLengthMm', pos, 'Echte Brennweite in mm (nicht Kleinbild-Entsprechung). Nicht zusammen mit equivalentFocalMm.'),
+      aperture: c(
+        'aperture',
+        { type: 'number', minimum: APERTURES[0], maximum: APERTURES[APERTURES.length - 1] },
+        `Blendenzahl (f/…), wird auf Drittelstufen gerundet: ${APERTURES.join(', ')}. Das Objektiv begrenzt die größte Öffnung; in Tv, P und A wählt die Kamera (siehe derived.effective).`,
+      ),
+      shutterS: c(
+        'shutterS',
+        { type: 'number', minimum: SHUTTER_SPEEDS_S[SHUTTER_SPEEDS_S.length - 1], maximum: SHUTTER_SPEEDS_S[0] },
+        `Belichtungszeit in Sekunden (1/250 s = 0.004), wird auf Drittelstufen gerundet (${fmtShutter(SHUTTER_SPEEDS_S[0])} s … ${fmtShutter(SHUTTER_SPEEDS_S[SHUTTER_SPEEDS_S.length - 1])} s; die Kamera begrenzt auf ihre kürzeste Zeit). In Av, P und A wählt die Kamera.`,
+      ),
+      iso: c(
+        'iso',
+        { type: 'number', minimum: ISOS[0], maximum: ISOS[ISOS.length - 1] },
+        `Digital: ISO-Einstellung, gerundet auf Drittelstufen (${ISOS[0]}–${ISOS[ISOS.length - 1]}). Filmkamera: legt den Film ein (${FILM_ISOS.join(', ')}) und stellt das ISO-Rad passend.`,
+      ),
+      autoIso: c('autoIso', { type: 'boolean' }, 'Auto-ISO (wirkt in P, Av, Tv; nicht bei Film).'),
+      filmDialIso: c('filmDialIso', { type: 'number', minimum: ISOS[0], maximum: ISOS[ISOS.length - 1] }, 'Filmkameras ohne DX: das ISO-Rad, nach dem der Belichtungsmesser rechnet. Weicht es vom Film ab, wird falsch belichtet.'),
+      mode: c('mode', { enum: [...MODES] }, 'Modus: auto = Vollautomatik (A), P = Programm, Av = Blendenvorwahl, Tv = Zeitvorwahl, M = Manuell.'),
+      flashOn: c('flashOn', { type: 'boolean' }, 'Blitz an (in auto entscheidet die Kamera).'),
+      stabilized: c('stabilized', { type: 'boolean' }, 'Bildstabilisator.'),
+      motion: c('motion', { enum: [...MOTIONS] }, 'Du beim Auslösen: frozen = Stativ/angelehnt, still = stehend, walk = gehend, run = rennend, drive = im fahrenden Auto.'),
+      focusDistanceM: c('focusDistanceM', distance, 'Fokus-Entfernung in m (wie die Fokuslinie). Näher als die Naheinstellgrenze wird begrenzt; wirkungslos, solange afTarget gesetzt ist.'),
+      afTarget: c('afTarget', { enum: [...ELEMENT_IDS, null] }, 'Fokus nachführen (AF-C) auf ein Element, null = aus (Fokus von Hand).'),
+      digitalZoom: c('digitalZoom', { type: 'number', minimum: DIGITAL_ZOOM_RANGE.min, maximum: DIGITAL_ZOOM_RANGE.max }, 'Digitalzoom-Faktor, 1 = ganzes Bild.'),
+      scanner: c('scanner', { enum: [...SCANNER_IDS] }, 'Filmkameras: wie die Negative gescannt werden (lab = Labor-Scan, flatbed, filmScanner, cameraScan = abfotografiert, drum = Trommelscanner).'),
+      programShift: c(
+        'programShift',
+        { type: 'integer', minimum: PROGRAM_SHIFT_RANGE.min, maximum: PROGRAM_SHIFT_RANGE.max },
+        'Programmverschiebung in P, in Drittelstufen-Klicks (+ = längere Zeit und kleinere Öffnung, − = kürzere Zeit und offenere Blende).',
+      ),
+    },
+  };
+}
+
+function sceneSchema(): JsonSchema {
+  const element = (k: string, schema: JsonSchema, d: string) => prop(schema, d, simpleNote(SIMPLE_MODE_FIELDS.sceneElement, k));
+  return {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      lightPresetId: prop(
+        { enum: [...LIGHT_PRESET_IDS] },
+        'Lichtsituation, hell nach dunkel: sun = Sonne, cloudy = bewölkt, shade = Schatten, dusk = Dämmerung, office = helles Büro, livingRoom = Wohnzimmer abends, nightStreet = Straße nachts, candle = Kerzenlicht.',
+        simpleNote(SIMPLE_MODE_FIELDS.scene, 'lightPresetId'),
+      ),
+      backlight: prop({ type: 'boolean' }, 'Gegenlicht.', simpleNote(SIMPLE_MODE_FIELDS.scene, 'backlight')),
+      elements: {
+        type: 'array',
+        description: 'Änderungen an Person 1, Person 2 und Hintergrund, je Element über id; nur die angegebenen Felder ändern sich.',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['id'],
+          properties: {
+            id: { enum: [...ELEMENT_IDS], description: 'person1, person2 oder background.' },
+            distanceM: element('distanceM', { type: 'number', minimum: DISTANCE_RANGE_M.min, maximum: DISTANCE_RANGE_M.max }, 'Entfernung von der Kamera in m.'),
+            visible: element('visible', { type: 'boolean' }, 'Element anzeigen.'),
+            motion: element('motion', { enum: [...MOTIONS] }, 'Wie sich die Person quer durchs Bild bewegt (frozen = regungslos, still = steht, walk = geht, run = rennt, drive = fährt Auto). Der Hintergrund nimmt nur frozen.'),
+          },
+        },
+      },
+    },
+  };
+}
+
+function uiSchema(): JsonSchema {
+  const u = (schema: JsonSchema, d: string) => prop(schema, d, SIMPLE_OK);
+  return {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      simple: u({ type: 'boolean' }, 'Vereinfachter Modus („Alle Einstellungen“ aus). true setzt die vereinfachte Ausgangslage; false zeigt alles.'),
+      controlView: u({ enum: [...CONTROL_VIEWS] }, 'Bedienung: camera = Kamera von oben, sliders = Regler.'),
+      logScale: u({ type: 'boolean' }, 'Diagramm: logarithmische Entfernungsachse.'),
+      showDetails: u({ type: 'boolean' }, 'Diagramm: Unschärfekurve, Linie „scharf“ und y-Achse.'),
+      loupe: u({ type: 'boolean' }, 'Kamerabild: Lupe (Unschärfe und Korn vergrößert gezeigt).'),
+    },
+  };
+}
+
+export function patchSchema(): JsonSchema {
+  return {
+    type: 'object',
+    additionalProperties: false,
+    description:
+      'Änderung am Zustand von Fotosim (Nachricht fotosim:set). Nur angegebene Felder ändern sich; Werte werden auf das gerundet, was eine Kamera anbietet – was wirklich gilt, steht in der Antwort (state und derived.effective). ui wird zuerst angewendet, also gilt ui.simple = false schon für den Rest desselben Patches.',
+    properties: { camera: cameraSchema(), scene: sceneSchema(), ui: uiSchema() },
+  };
+}
+
+const entry = (id: string, e: ManualEntry) =>
+  `### ${e.label} (\`${id}\`)\n\n${e.text}${e.fields ? `\n\nZustand: ${e.fields.map((f) => `\`${f}\``).join(', ')}` : ''}`;
+
+export function manual(): string {
+  return [
+    `# Fotosim – Anleitung für Assistenten\n\n${MANUAL_INTRO}`,
+    `## Teile der Seite\n\nIn Klammern die Kennung für fotosim:config (\`show.parts\`).\n\n${(Object.keys(PARTS) as PartId[]).map((id) => entry(id, PARTS[id])).join('\n\n')}`,
+    `## Bedienelemente\n\nIn Klammern die Kennung für fotosim:config (\`show.controls\`). Eingebettete Aufgaben mit Einzelreglern brauchen \`ui.controlView = "sliders"\`, sonst zeigt die Kamera-Ansicht statt Blende, Zeit, ISO, Blitz und Fokus die gezeichnete Kamera.\n\n${(Object.keys(CONTROLS) as ControlId[]).map((id) => entry(id, CONTROLS[id])).join('\n\n')}`,
+    ...SECTIONS.map((s) => `## ${s.title}\n\n${s.text}`),
+  ].join('\n\n');
+}
+
+export function describe(build: string): Description {
+  return { v: PROTOCOL_VERSION, fotosim: build, manual: manual(), patchSchema: patchSchema() };
+}

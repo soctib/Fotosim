@@ -52,6 +52,7 @@ import { drawRig, type CtlId, type RigView } from './body';
 import type { LcdField } from './lcd';
 import type { LensView, RingMarkView, RingView } from './lens';
 import { r2 } from './svg';
+import { partShown } from '../../embed/visibility';
 
 /**
  * Open question settled for now: the panel is part of the full view only. Simplified mode keeps its
@@ -661,7 +662,7 @@ export function mountCamera(root: HTMLElement, store: Store): void {
   };
 
   function applyView(state: AppState, dv: Derived): void {
-    const show = state.ui.controlView === 'camera' && (!state.ui.simple || CAMERA_PANEL_IN_SIMPLE_MODE);
+    const show = state.ui.controlView === 'camera' && (!state.ui.simple || CAMERA_PANEL_IN_SIMPLE_MODE) && partShown('camera');
     switchEl.hidden = state.ui.simple && !CAMERA_PANEL_IN_SIMPLE_MODE;
     for (const btn of switchEl.querySelectorAll<HTMLButtonElement>('[data-view]')) {
       const on = btn.dataset.view === state.ui.controlView;

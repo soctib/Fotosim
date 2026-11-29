@@ -12,6 +12,27 @@ import type { CameraSettings, ElementId, Mode, Motion, Scene } from '../model/ty
 import type { AppState, ControlView, Store } from './store';
 
 const KEY = 'fotosim.state.v1';
+
+/**
+ * Embedded in another page (embed API), Fotosim must not touch the shared localStorage: the
+ * embedding page may live on the same origin as a normal Fotosim tab. Then everything here goes
+ * to an in-memory store that's gone with the page.
+ */
+let memory: Storage | null = null;
+export function useMemoryStorage(): void {
+  const m = new Map<string, string>();
+  memory = {
+    get length() {
+      return m.size;
+    },
+    clear: () => m.clear(),
+    getItem: (k) => m.get(k) ?? null,
+    key: (i) => [...m.keys()][i] ?? null,
+    removeItem: (k) => void m.delete(k),
+    setItem: (k, v) => void m.set(k, String(v)),
+  };
+}
+const storage = (): Storage => memory ?? localStorage;
 const MODES: Mode[] = ['auto', 'P', 'Av', 'Tv', 'M'];
 
 type Obj = Record<string, unknown>;
@@ -114,7 +135,7 @@ export function parseState(json: string | null, defaults: AppState): AppState | 
 
 export function loadState(defaults: AppState): AppState | null {
   try {
-    return parseState(localStorage.getItem(KEY), defaults);
+    return parseState(storage().getItem(KEY), defaults);
   } catch {
     return null; // storage blocked (private mode, file:// in some browsers)
   }
@@ -122,7 +143,7 @@ export function loadState(defaults: AppState): AppState | null {
 
 function write(state: AppState): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    storage().setItem(KEY, JSON.stringify(state));
   } catch {
     // storage full or blocked – persistence is a convenience, ignore
   }
@@ -151,7 +172,7 @@ const FOLDS_KEY = 'fotosim.folds.v1';
 
 function readFolds(): Record<string, boolean> {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(FOLDS_KEY) ?? '{}');
+    const raw: unknown = JSON.parse(storage().getItem(FOLDS_KEY) ?? '{}');
     return isObj(raw) ? (Object.fromEntries(Object.entries(raw).filter(([, v]) => isBool(v))) as Record<string, boolean>) : {};
   } catch {
     return {};
@@ -184,7 +205,7 @@ export function rememberFold(
     }
     if (!canSave()) return;
     try {
-      localStorage.setItem(FOLDS_KEY, JSON.stringify({ ...readFolds(), [key()]: el.open }));
+      storage().setItem(FOLDS_KEY, JSON.stringify({ ...readFolds(), [key()]: el.open }));
     } catch {
       // storage blocked – ignore
     }
@@ -198,7 +219,7 @@ const SIM_WIDTH_KEY = 'fotosim.simWidth.v1';
 
 export function loadSimWidth(): number | null {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(SIM_WIDTH_KEY) ?? 'null');
+    const v: unknown = JSON.parse(storage().getItem(SIM_WIDTH_KEY) ?? 'null');
     return isPos(v) ? v : null;
   } catch {
     return null;
@@ -208,8 +229,8 @@ export function loadSimWidth(): number | null {
 /** `null` forgets the saved width (back to the default). */
 export function saveSimWidth(px: number | null): void {
   try {
-    if (px === null) localStorage.removeItem(SIM_WIDTH_KEY);
-    else localStorage.setItem(SIM_WIDTH_KEY, JSON.stringify(px));
+    if (px === null) storage().removeItem(SIM_WIDTH_KEY);
+    else storage().setItem(SIM_WIDTH_KEY, JSON.stringify(px));
   } catch {
     // storage blocked – ignore
   }

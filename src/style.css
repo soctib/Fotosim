@@ -1806,3 +1806,66 @@ body.cam-view.cam-covers-focus [data-field='focus'] {
   flex: none;
   white-space: nowrap;
 }
+
+/* ---- embed API: only the parts a task needs (embed/visibility.ts) ---- */
+
+[data-embed-hidden] {
+  display: none !important;
+}
+/* The embedding page sizes the iframe to the content: no outer margins to speak of. */
+body.embed-show {
+  padding: 8px;
+}
+body.embed-show header {
+  max-width: none;
+}
+/* What's shown has no fold to hide it behind. */
+body.embed-show .preview > summary {
+  display: none;
+}
+/* Wider than a phone: one column per shown block, side by side; the image column shrinks to fit. */
+@media (min-width: 761px) {
+  body.embed-show .layout {
+    grid-template-areas: none;
+    grid-template-rows: none;
+    grid-auto-flow: column;
+    grid-template-columns: minmax(0, max-content);
+    grid-auto-columns: minmax(240px, 320px);
+    justify-content: start;
+    max-width: none;
+  }
+  /* The two-column layout places these by area (ID selectors): undo that here. */
+  body.embed-show .stage,
+  body.embed-show #camera,
+  body.embed-show #controls,
+  body.embed-show .col-info,
+  body.embed-show #infobox,
+  body.embed-show #costs {
+    grid-area: auto;
+  }
+  body.embed-show.cam-view .layout {
+    grid-auto-columns: minmax(300px, 520px);
+  }
+  body.embed-show .col-info {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+}
+
+/* Any embed, with or without a show config: the parent page has its own title and background.
+   color-scheme stays as in :root, so the iframe's canvas stays transparent when it matches the parent's.
+   Sticky parts (preview, graph) keep var(--bg) so scrolled content doesn't show through them. */
+html.embedded,
+html.embedded body {
+  background: transparent;
+}
+html.embedded header > div {
+  display: none;
+}
+html.embedded header {
+  padding-top: 12px;
+}
+html.embedded body.embed-show header {
+  padding-top: 0;
+}

@@ -1,0 +1,107 @@
+<!doctype html>
+<!--
+  Dev-only test parent for the embed API (src/embed/protocol.ts). Not part of the build:
+  `npm run dev`, then open /embed-test.html. Also a reference for embedding pages.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fotosim embed test</title>
+    <style>
+      body { font: 14px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 380px; }
+      @media (max-width: 900px) { body { grid-template-columns: minmax(0, 1fr); } }
+      #frame-wrap { border: 1px dashed #999; justify-self: start; }
+      iframe { border: 0; display: block; width: 100%; height: 300px; }
+      textarea { width: 100%; height: 150px; font: 12px ui-monospace, monospace; }
+      #log { font: 11px ui-monospace, monospace; white-space: pre-wrap; max-height: 50vh; overflow: auto; background: #f4f4f0; padding: 6px; }
+      button { margin: 2px 2px 2px 0; }
+      .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    </style>
+  </head>
+  <body>
+    <div>
+      <div class="row">
+        Width:
+        <button data-width="360">360</button><button data-width="800">800</button><button data-width="1200">1200</button><button data-width="">100%</button>
+        <span id="size"></span>
+      </div>
+      <div id="frame-wrap"><iframe id="fotosim" src="/" title="Fotosim"></iframe></div>
+    </div>
+    <div>
+      <div class="row">
+        <button data-preset="get">get</button>
+        <button data-preset="reset">reset</button>
+        <button data-preset="aperture">card: aperture</button>
+        <button data-preset="motion">card: moving car</button>
+        <button data-preset="showAll">show all</button>
+        <button data-preset="bad">bad set</button>
+      </div>
+      <textarea id="msg">{ "type": "fotosim:get", "v": 1, "id": 1 }</textarea>
+      <button id="send">Send</button>
+      <h3>Received</h3>
+      <div id="log"></div>
+    </div>
+    <script type="module">
+      const frame = document.getElementById('fotosim');
+      const log = document.getElementById('log');
+      const msg = document.getElementById('msg');
+      let nextId = 1;
+
+      const PRESETS = {
+        get: [{ type: 'fotosim:get' }],
+        reset: [{ type: 'fotosim:reset' }],
+        // A card about aperture: image + aperture slider only.
+        aperture: [
+          { type: 'fotosim:set', ui: { simple: false, controlView: 'sliders' }, camera: { mode: 'Av', aperture: 8, lensId: 'prime', equivalentFocalMm: 85 } },
+          { type: 'fotosim:config', show: { parts: ['image', 'controls'], controls: ['aperture'] } },
+        ],
+        // "Keep the moving car sharp": shutter + mode, a running person, bars.
+        motion: [
+          { type: 'fotosim:set', ui: { simple: false }, camera: { mode: 'Tv', shutterS: 1 / 15, autoIso: true }, scene: { lightPresetId: 'dusk', elements: [{ id: 'person2', visible: true, motion: 'run' }] } },
+          { type: 'fotosim:config', show: { parts: ['image', 'bars', 'controls'], controls: ['shutter', 'iso', 'autoIso'] } },
+        ],
+        showAll: [{ type: 'fotosim:config' }],
+        bad: [{ type: 'fotosim:set', camera: { aperture: 'wide' } }],
+      };
+
+      function post(m) {
+        const full = { v: 1, id: nextId++, ...m };
+        frame.contentWindow.postMessage(full, location.origin);
+        append('→', full);
+      }
+      function append(dir, m) {
+        const short = m.type === 'fotosim:state' || m.type === 'fotosim:ack'
+          ? { ...m, derived: { exposure: m.derived.exposure, subject: m.derived.subject, effective: m.derived.effective, '…': '' } }
+          : m;
+        log.textContent = `${dir} ${JSON.stringify(short)}\n\n` + log.textContent;
+      }
+
+      window.addEventListener('message', (e) => {
+        if (e.source !== frame.contentWindow) return;
+        const m = e.data;
+        if (m?.type === 'fotosim:size') {
+          frame.style.height = `${m.height}px`;
+          document.getElementById('size').textContent = `height ${m.height}px`;
+          return; // not logged: frequent
+        }
+        append('←', m);
+      });
+
+      document.querySelectorAll('[data-preset]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const list = PRESETS[b.dataset.preset];
+          msg.value = JSON.stringify(list.length === 1 ? list[0] : list, null, 2);
+          list.forEach(post);
+        }),
+      );
+      document.getElementById('send').addEventListener('click', () => {
+        const m = JSON.parse(msg.value);
+        (Array.isArray(m) ? m : [m]).forEach(post);
+      });
+      document.querySelectorAll('[data-width]').forEach((b) =>
+        b.addEventListener('click', () => (document.getElementById('frame-wrap').style.width = b.dataset.width ? `${b.dataset.width}px` : '100%')),
+      );
+    </script>
+  </body>
+</html>

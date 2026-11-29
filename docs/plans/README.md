@@ -3,7 +3,7 @@
 Concept documents for planned features. No code – each describes the idea, the model, the data it
 needs, what the UI shows and how it touches the other plans. They can be implemented in any order;
 hard blockers are marked **Blocked by**, soft links **Works with**. Implemented plans are deleted;
-their features (effective resolution, digital zoom, output size, dynamic range, the figurine, the camera panel, film speed and ISO dial) are described in SPEC.md.
+their features (effective resolution, digital zoom, output size, dynamic range, the figurine, the camera panel, film speed and ISO dial, the embed API) are described in SPEC.md.
 
 Common theme: show **why some gear costs more and what it changes in the picture** – and, just as
 honestly, where it changes nothing (still subject, good light, small view: a phone is fine).
@@ -30,7 +30,7 @@ Suggested order (by how much it explains about price): lens-flaws → rolling-sh
 - Physics in `src/model`, pure and unit-tested; the UI reads only `derive()`.
 - On-screen text only in `texts.de.ts`; every new control or bar gets an infobox text.
 - New controls stay hidden in simplified mode unless a plan says otherwise; simplified mode sets them to their neutral value.
-- New settings are persisted like the existing ones.
+- New settings are persisted like the existing ones, and settable through the embed API (`src/embed/protocol.ts`, `applyPartial`) – extend both and add the value list to the protocol consts. New controls and parts also get an entry in the assistant manual (`src/data/manual.de.ts`).
 - Rendering adds filters/overlays to the existing camera image – no rewrite of the renderer (webgl-renderer is the one exception, and only if needed).
 - SPEC.md is updated when a plan is implemented; the plan file can then be deleted or marked done.
 

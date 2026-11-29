@@ -30,6 +30,28 @@ npm run build      # -> dist/index.html (alles eingebettet)
 
 Details zu Funktionen, Formeln und Aufbau: [SPEC.md](SPEC.md) (englisch).
 
+## Einbetten
+
+Fotosim lässt sich per `<iframe>` in eine andere Seite einbauen und über `postMessage` fernsteuern: Einstellungen
+setzen, nur die nötigen Teile zeigen (z. B. Kamerabild und Blende) und zurücklesen, wie das Foto aussieht. Eingebettet
+speichert Fotosim nichts im Browser. Der Vertrag mit allen Nachrichten, Einheiten und erlaubten Werten steht in
+[`src/embed/protocol.ts`](src/embed/protocol.ts); zum Ausprobieren `npm run dev` und dann `/embed-test.html` öffnen.
+Der Build legt neben `index.html` eine `describe.json` ab: eine Anleitung für KI-Assistenten, die Fotosim erklären
+oder steuern, ohne den Bildschirm zu sehen, und ein JSON-Schema für `fotosim:set`.
+
+```js
+const frame = document.querySelector('iframe');
+const sim = frame.contentWindow;
+window.addEventListener('message', (e) => {
+  if (e.source !== sim) return;
+  if (e.data.type === 'fotosim:size') frame.style.height = e.data.height + 'px';
+  if (e.data.type === 'fotosim:state') console.log(e.data.derived.exposure.cls, e.data.derived.subject?.sharp);
+});
+// Nach 'fotosim:ready' (oder: 'fotosim:get' senden, bis ein 'fotosim:state' zurückkommt)
+sim.postMessage({ type: 'fotosim:set', v: 1, ui: { simple: false }, camera: { mode: 'Av', aperture: 2.8 } }, '*');
+sim.postMessage({ type: 'fotosim:config', v: 1, show: { parts: ['image', 'controls'], controls: ['aperture'] } }, '*');
+```
+
 ## Lizenz
 
 MIT

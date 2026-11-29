@@ -1,7 +1,10 @@
 import './style.css';
+import { version } from '../package.json';
+import { embedStartState, isEmbedded, mountEmbed } from './embed/embed';
+import { showActive } from './embed/visibility';
 import { de as t } from './data/texts.de';
 import { applySimple, setSimple } from './state/actions';
-import { loadState, persist, rememberFold } from './state/persist';
+import { loadState, persist, rememberFold, useMemoryStorage } from './state/persist';
 import { createStore, initialState } from './state/store';
 import { mountBars } from './ui/bars/bars';
 import { mountCamera } from './ui/camera/camera';
@@ -47,8 +50,13 @@ app.innerHTML = `
 
 const $ = <T extends HTMLElement>(sel: string) => app.querySelector<T>(sel)!;
 // First visit opens in simplified mode (beginners see the reduced UI first); later visits restore the last state.
-const store = createStore(loadState(initialState) ?? applySimple(initialState));
-persist(store);
+// Embedded in another page (embed API) nothing is read or saved: the page drives the state.
+const embedded = isEmbedded();
+if (embedded) useMemoryStorage();
+// Embedded: no title, and the parent page's background shows through (style.css).
+document.documentElement.classList.toggle('embedded', embedded);
+const store = createStore(embedded ? embedStartState() : (loadState(initialState) ?? applySimple(initialState)));
+if (!embedded) persist(store);
 mountSim($('#sim'), store);
 mountBars($('#bars'), store);
 mountSimResize($('.preview'));
@@ -68,8 +76,10 @@ const costsBox = $<HTMLDetailsElement>('#costs');
 const lensPanel = $<HTMLElement>('#lens-panel');
 function placeLensPanel(): void {
   // Simplified mode hides the third column's content, so the lens panel stays with the controls.
-  if (wide.matches && !costsBox.open && !store.get().ui.simple) costsBox.before(lensPanel);
-  else $('#controls').append(lensPanel);
+  // Moves only when the place changes: moving the panel mid-drag would break the drag.
+  if (wide.matches && !costsBox.open && !store.get().ui.simple && !showActive()) {
+    if (lensPanel.nextElementSibling !== costsBox) costsBox.before(lensPanel);
+  } else if (lensPanel.parentElement !== $('#controls')) $('#controls').append(lensPanel);
 }
 costsBox.addEventListener('toggle', placeLensPanel);
 wide.addEventListener('change', placeLensPanel);
@@ -94,3 +104,7 @@ store.subscribe((s) => {
   else previewFold.restore();
   placeLensPanel();
 });
+
+// The embed layout keeps the lens panel with the controls (config re-runs the subscribers).
+if (embedded) store.subscribe(placeLensPanel);
+if (embedded) mountEmbed({ store, root: app, content: document.body, version });

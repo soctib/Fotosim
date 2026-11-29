@@ -291,12 +291,54 @@ All formulas use mm for focal length/sensor, m for distances, s for shutter.
   Each result also carries the effective MP needed for ✓ (`sharpMp`).
 - **derive.ts**: one function `(settings, scene) → Derived`. Everything the UI renders comes from here.
 
+## Embed API (src/embed)
+
+Another page can embed Fotosim in an iframe, set it up, hide what a task doesn't need and read back what the photo
+looks like. **The contract is `src/embed/protocol.ts`**: message types, every field with its unit and meaning, the
+class string sets and the allowed values as plain consts. It has no imports so embedding pages can copy it; compile-time
+checks in `publicDerived.ts` and tests in `tests/embed.test.ts` keep it in line with the model. `embed-test.html`
+(dev server only) is a test parent page.
+
+- **Transport**: `postMessage`, messages `{ type: 'fotosim:<name>', v: 1, id? }`, `id` echoed in the reply. Fotosim only
+  listens inside an iframe and only to its parent; it replies to the sender's origin, unsolicited messages go to `'*'`.
+- **Parent → Fotosim**: `set` (patch of camera, scene, ui → `ack` with the resulting state, or `error`), `get`
+  (→ `state`), `reset` (→ `ack`, back to the simplified start), `config { show }` (→ `ack`).
+- **Fotosim → parent**: `ready { version }` once; `state` after user changes (debounced 300 ms, flushed on pointerup;
+  never as an echo of `set`); `size { height }` after ready, after config and whenever the content height changes.
+- **`applyPartial()`**: validates the patch (unknown field or bad value → `error` naming the field, nothing changes),
+  snaps values to what a camera offers, then runs the UI's own actions on a scratch store (mode first, then body,
+  lens and focal length keeping the angle of view, then the rest, scene, autofocus target). In simplified mode only
+  what a user can change there may be set (`SIMPLE_MODE_FIELDS`: aperture, shutter, focal length, focus distance,
+  light, element distances; `ui` always); anything else → `error` `'simple'` (send `ui: { simple: false }`).
+- **`publicDerived()`**: a small JSON view of `Derived` (no Infinity – null –, no functions, no Sets). Blur is always in
+  multiples of the circle of confusion (≤ 1 sharp); per element `focusBlur`, `movementBlur`, `sharp`; `effective`
+  holds what the camera really uses (in Av the stored `shutterS` is only the last manual value). Its key set is a
+  snapshot test: adding keys keeps `v: 1`, renaming or changing a meaning needs `v: 2`.
+- **Hiding** (`visibility.ts`): `show.parts` / `show.controls` are whitelists; everything else gets
+  `data-embed-hidden` (display none), containers that end up empty disappear, and an embed layout takes over (image
+  column shrinks to fit, one column per shown block; phones unchanged). Values of hidden controls stay settable. The
+  camera seen from above is all or nothing (part `camera`); without it the slider column shows.
+- **Embedded mode**: no localStorage at all (persist.ts switches to an in-memory store), start from the simplified
+  setup and wait for messages. The build makes no network requests (no modulepreload polyfill). Always, even
+  without a show config: no title (the parent has its own) and a transparent page background, so the parent's shows
+  through; panels keep their colors and `color-scheme` keeps following the system (a parent with a different one gets
+  an opaque canvas behind the iframe).
+- **Self-description** (`describe.ts`, `data/manual.de.ts`): the build writes `dist/describe.json` next to
+  `index.html` – `{ v, fotosim: "<version>+<commit>[-dirty]", manual, patchSchema }`, not part of the app bundle. `manual`
+  is German Markdown for an assistant that explains Fotosim without seeing it: every part and control (on-screen label
+  from `texts.de.ts`, how it's operated, the state fields it sets), gestures, simplified mode, the camera seen from
+  above, modes, outputs, phone layout, state ↔ screen. `patchSchema` is a JSON Schema of `StatePatch` built from
+  protocol.ts, with German descriptions that say what simplified mode allows (usable as an LLM tool's input schema).
+  `tests/describe.test.ts`: an entry per PartId/ControlId, named fields exist, schema keys = what `set` accepts, every
+  schema value is accepted, and the simplified-mode notes match `applyPartial`.
+
 ## Architecture
 
 ```
 src/model    pure physics + mode logic (no DOM)
-src/data     sensors, light presets, prices, texts.de.ts
+src/data     sensors, light presets, prices, texts.de.ts, manual.de.ts (assistant manual, not on screen)
 src/state    store: state → derive() → listeners
+src/embed    embed API: protocol (the contract), message handler, applyPartial, publicDerived, visibility, describe
 src/ui       graph/, bars/, controls/, camera/, sim/, infobox/, quality/, costs/
 src/assets   SVGs, imported with ?raw and inlined
 ```
