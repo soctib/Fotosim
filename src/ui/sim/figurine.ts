@@ -6,6 +6,8 @@
 // separately. Colours are inline and pre-mixed: blend modes do nothing inside a blurred group.
 
 import type { ElementId } from '../../model/types';
+import type { Smile } from './smile';
+import type { ArmPose, Pose } from './wave';
 
 type PersonId = Exclude<ElementId, 'background'>;
 
@@ -163,42 +165,125 @@ const mirrored = (left: string) => `${left}<g transform="scale(-1 1)">${left}</g
 const SHIRT =
   'M-4.6,-147 Q0,-140 4.6,-147 C10,-146.6 16.2,-145.4 18.4,-139.5 Q19.6,-136 19.6,-130 L18.8,-90 Q18.8,-85 14.6,-85 L-14.6,-85 Q-18.8,-85 -18.8,-90 L-19.6,-130 Q-19.6,-136 -18.4,-139.5 C-16.2,-145.4 -10,-146.6 -4.6,-147 Z';
 
-/** Jeans with cuffs, sneakers with white soles, bare forearms and hands, short sleeves – all behind the shirt. */
-function underShirt(p: Person, t: Tones): string {
+/** Jeans with cuffs and sneakers with white soles – behind the shirt. */
+function legs(p: Person, t: Tones): string {
   return `<path d="M-15.5,-90 L-14.8,-6 L-3.6,-6 L-0.7,-68 L0.7,-68 L3.6,-6 L14.8,-6 L15.5,-90 Z" fill="${p.jeans}"/>
     ${mirrored(
       `<rect x="-15.2" y="-10.5" width="11.8" height="3.4" rx="0.8" fill="${t.cuff}"/>
       <path d="M-15,-7.5 H-4 Q-2.2,-7.5 -2.2,-5.2 V-2.4 H-18.4 V-3.6 Q-18.4,-7.5 -15,-7.5 Z" fill="${p.shoes}"/>
-      <rect x="-18.6" y="-2.6" width="16.6" height="2.6" rx="1" fill="#f4f1ea"/>
-      ${stroke('M-20.3,-124 Q-23.3,-108 -22.2,-95', p.skin, 6.2)}
-      <circle cx="-22.1" cy="-91" r="3.6" fill="${p.skin}"/>
-      ${stroke('M-17,-138.4 Q-20.4,-130 -21,-121.5', t.sleeve, 9.4)}`,
+      <rect x="-18.6" y="-2.6" width="16.6" height="2.6" rx="1" fill="#f4f1ea"/>`,
     )}`;
 }
+
+// Posed arms (the wave): shoulder joint, upper arm and forearm lengths in cm, angles in degrees from
+// hanging straight down, outward positive. The pose is drawn for the left arm on screen; the right
+// one mirrored.
+const SHOULDER: [number, number] = [-17, -138.4];
+const UPPER_ARM = 22.9;
+const FOREARM = 21;
+type Pt = [number, number];
+const along = (a: number): Pt => [-Math.sin((a * Math.PI) / 180), Math.cos((a * Math.PI) / 180)];
+/** The outward side of a limb pointing along `along(a)`. */
+const outward = (a: number): Pt => [-Math.cos((a * Math.PI) / 180), -Math.sin((a * Math.PI) / 180)];
+const add = (p: Pt, d: Pt, k: number): Pt => [p[0] + d[0] * k, p[1] + d[1] * k];
+const mix = (p: Pt, q: Pt, k: number): Pt => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+const pt = (p: Pt) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
+
+/** Bare forearm and hand, short sleeve – at rest the original drawing, so nothing jumps when a wave starts. */
+function arm(p: Person, t: Tones, pose: ArmPose | null): string {
+  if (!pose) {
+    return `${stroke('M-20.3,-124 Q-23.3,-108 -22.2,-95', p.skin, 6.2)}
+      <circle cx="-22.1" cy="-91" r="3.6" fill="${p.skin}"/>
+      ${stroke('M-17,-138.4 Q-20.4,-130 -21,-121.5', t.sleeve, 9.4)}`;
+  }
+  const { a1, a2 } = pose;
+  const u = along(a1);
+  const f = along(a2);
+  const upper = (k: number) => add(SHOULDER, u, UPPER_ARM * k);
+  const elbow = upper(1);
+  const wrist = add(elbow, f, FOREARM);
+  const bow = add(add(elbow, f, FOREARM * 0.38), outward(a2), 1.5); // the rest pose's slight outward bow
+  const bend = Math.abs(a2 - a1);
+  const k = Math.max(0, Math.min(1, (bend - 10) / 50)); // 0: gentle bow, 1: a real elbow
+  // Folded far back (the shy wave), the forearm lies in front of the sleeve: drawn last, from the elbow.
+  const folded = bend > 110;
+  const start = folded ? upper(0.97) : upper(0.62);
+  const c1 = mix(mix(start, bow, 2 / 3), elbow, k);
+  const c2 = mix(mix(wrist, bow, 2 / 3), elbow, k);
+  const hand = add(wrist, f, 4);
+  const fore = `${stroke(`M${pt(start)} C${pt(c1)} ${pt(c2)} ${pt(wrist)}`, p.skin, 6.2)}${
+    k > 0 ? `<circle cx="${elbow[0].toFixed(2)}" cy="${elbow[1].toFixed(2)}" r="${(3.1 * Math.min(1, k * 1.5)).toFixed(2)}" fill="${p.skin}"/>` : ''
+  }<circle cx="${hand[0].toFixed(2)}" cy="${hand[1].toFixed(2)}" r="3.6" fill="${p.skin}"/>`;
+  const sleeve = stroke(`M${pt(SHOULDER)} Q${pt(add(upper(0.38), outward(a1), 1.4))} ${pt(upper(0.76))}`, t.sleeve, 9.4);
+  return folded ? sleeve + fore : fore + sleeve;
+}
+
+/** Both arms (cm, feet at the origin) for a pose; null = at rest. Drawn behind the shirt. */
+function arms(p: Person, t: Tones, pose: Pose | null): string {
+  return `${arm(p, t, pose?.left ?? null)}<g transform="scale(-1 1)">${arm(p, t, pose?.right ?? null)}</g>`;
+}
+
+// Mouths: a curved line from corner L through control U to corner R, so every mouth morphs into every other.
+type Mouth = Record<'L' | 'U' | 'R', Pt>;
+const MOUTH: Record<'neutral' | 'gentle' | 'curve', Mouth> = {
+  neutral: { L: [-3.6, -155.2], U: [0, -154.1], R: [3.6, -155.2] },
+  gentle: { L: [-3.8, -155.8], U: [0, -153], R: [3.8, -155.8] },
+  curve: { L: [-4.6, -156.7], U: [0, -151.6], R: [4.6, -156.7] },
+};
+
+/** The mouth: neutral, or morphed towards a smile. */
+function drawMouth(t: Tones, smile: Smile | null): string {
+  const k = smile?.amount ?? 0;
+  const target = MOUTH[smile ? (smile.variant === 'squint' ? 'curve' : smile.variant) : 'neutral'];
+  const [L, U, R] = (['L', 'U', 'R'] as const).map((key) => mix(MOUTH.neutral[key], target[key], k));
+  return stroke(`M${pt(L)} Q${pt(U)} ${pt(R)}`, t.mouth, 1.3);
+}
+
+/** Closed happy eye ("^") for the squinting smile. */
+const squintEye = (x: number) =>
+  `<path d="M${x - 2.3},-164.3 Q${x},-166.9 ${x + 2.3},-164.3" fill="none" stroke="#3a2516" stroke-width="0.75" stroke-linecap="round"/>`;
 
 // ---------- the whole figure ----------
 
 /**
  * Person `id` facing the camera, split into its depth groups. `pxPerCm` is the display scale
- * (after digital zoom), which decides how much fine detail is worth drawing.
+ * (after digital zoom), which decides how much fine detail is worth drawing. `pose` (the wave) moves
+ * the arms, tilts the head and makes the person smile; with `separateArms` the arms are left out
+ * of `body` so the caller can draw them on their own (see `figureArms`). `smile`: the in-focus smile.
  */
-export function figure(id: PersonId, pxPerCm: number): FigureParts {
+export function figure(
+  id: PersonId,
+  pxPerCm: number,
+  pose: Pose | null = null,
+  separateArms = false,
+  smile: Smile | null = null,
+): FigureParts {
   const p = PEOPLE[id];
   const t = TONES[id];
+  // A wave that smiles keeps the person's own smile, or takes the curve if they had none.
+  const waveSmile = pose?.smile ?? 0;
+  const face = waveSmile > (smile?.amount ?? 0) ? { variant: smile?.variant ?? 'curve', amount: waveSmile } : smile;
+  const squint = face?.variant === 'squint' && face.amount > 0.5;
   const head = (svg: string) => `<g transform="${HEAD_TRANSFORM}">${svg}</g>`;
+  // The head tilts about the base of the neck.
+  const tilt = pose?.tilt ?? 0;
+  const tilted = (svg: string) => (tilt ? `<g transform="rotate(${tilt.toFixed(2)} 0 -146)">${svg}</g>` : svg);
   return {
     defs: noseDefs(id, t),
-    ears: head(
-      `<path d="${EARS}" fill="${p.skin}"/>${stroke(EAR_FOLD, t.earFold, 0.7)}`,
-    ),
-    body: `${underShirt(p, t)}
-      ${head(`<path d="${NECK}" fill="${p.skin}"/><path d="${FACE}" fill="${t.face}"/>`)}
+    ears: tilted(head(`<path d="${EARS}" fill="${p.skin}"/>${stroke(EAR_FOLD, t.earFold, 0.7)}`)),
+    body: `${legs(p, t)}${separateArms ? '' : arms(p, t, pose)}
+      ${tilted(head(`<path d="${NECK}" fill="${p.skin}"/><path d="${FACE}" fill="${t.face}"/>`))}
       <path d="${SHIRT}" fill="${p.shirt}"/>
-      ${head(`<g transform="translate(2 2)">${HAIR[p.style](p.hair, t.hairHighlight)}</g>`)}
-      ${drawEye(-4.8, pxPerCm)}${drawEye(4.8, pxPerCm)}
-      ${stroke('M-3.8,-155.8 Q0,-153 3.8,-155.8', t.mouth, 1.3)}`,
-    nose: drawNose(id, t, pxPerCm),
+      ${tilted(`${head(`<g transform="translate(2 2)">${HAIR[p.style](p.hair, t.hairHighlight)}</g>`)}
+      ${squint ? squintEye(-4.8) + squintEye(4.8) : drawEye(-4.8, pxPerCm) + drawEye(4.8, pxPerCm)}
+      ${drawMouth(t, face)}`)}`,
+    nose: tilted(drawNose(id, t, pxPerCm)),
   };
+}
+
+/** Just the arms of person `id` in a pose (cm, feet at the origin) – for the smear of a wave in a long exposure. */
+export function figureArms(id: PersonId, pose: Pose | null): string {
+  return arms(PEOPLE[id], TONES[id], pose);
 }
 
 /** A person's colours for drawings outside the camera image (the graph's profile heads). */

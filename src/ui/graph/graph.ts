@@ -10,6 +10,7 @@ import type { Store } from '../../state/store';
 import { formatMeterRange, formatMeters, formatNumber } from '../distance';
 import { FACE_DEPTH_M } from '../face';
 import { personColors } from '../sim/figurine';
+import { eyesSharp, smiles } from '../sim/smile';
 import {
   LINEAR_DEFAULT,
   LOG_VIEW,
@@ -484,6 +485,8 @@ function spreadLabels(labels: { x: number; text: string }[], fixed: { x: number;
 
 /** A person turns into a profile head once the head would be at least this wide on screen. */
 const HEAD_MIN_PX = 36;
+/** Profile heads smile from this width (px); smaller, the mouth is a couple of pixels and doesn't read. */
+const SMILE_MIN_HEAD_PX = 72;
 
 function drawElement(
   el: DerivedElement,
@@ -556,6 +559,20 @@ function drawHead(el: DerivedElement, sx: XScale, x0: number, L: Layout, blurAt:
   const hair: [number, number][] = c.longHair
     ? [...arc(150, -62, 1.08), [0.135, 0.03], [0.07, 0.05], [0.055, 0.15], [0.025, 0.19]]
     : [...arc(150, -22, 1.05), [0.15, 0.1], [0.1, 0.165], [0.035, 0.192]];
+  // The same smile as in the camera image, once the head is big enough for it to read.
+  const id = el.id as Exclude<ElementId, 'background'>;
+  smiles.update(id, eyesSharp(el), performance.now());
+  const smile = X(FACE_DEPTH_M.backOfHead) - X(FACE_DEPTH_M.noseTip) >= SMILE_MIN_HEAD_PX ? smiles.target(id) : null;
+  const eyeR = Math.max(1.5, 0.008 * ky);
+  const ex = X(0.008);
+  const ey = Y(HEAD_EYE_M);
+  const eye =
+    smile === 'squint'
+      ? `<path d="M${ex - eyeR * 1.4},${ey + eyeR * 0.4} Q${ex},${ey - eyeR * 1.4} ${ex + eyeR * 1.4},${ey + eyeR * 0.4}" fill="none" stroke="#3a2516" stroke-width="${Math.max(1.1, eyeR * 0.6).toFixed(2)}" stroke-linecap="round"/>`
+      : `<circle class="head-eye" cx="${ex}" cy="${ey}" r="${eyeR}"/>`;
+  const mouth = smile
+    ? `<polyline class="head-mouth" points="${pts([[-0.007, 0.043], [0.003, 0.039], [0.012, 0.047]])}" style="stroke:${c.mouth}"/>`
+    : `<polyline class="head-mouth" points="${pts([[-0.006, 0.042], [0.008, 0.04]])}" style="stroke:${c.mouth}"/>`;
   const markup = `
     <defs>${filter('ears', FACE_DEPTH_M.ears)}${filter('face', 0)}${filter('nose', FACE_DEPTH_M.noseTip)}</defs>
     <g filter="url(#head-${el.id}-face)">
@@ -564,8 +581,8 @@ function drawHead(el: DerivedElement, sx: XScale, x0: number, L: Layout, blurAt:
       <ellipse cx="${(skullL + skullR) / 2}" cy="${Y(0.13)}" rx="${(skullR - skullL) / 2}" ry="${0.105 * ky}" ${paint(c.face)}/>
       <polygon points="${pts([[0.02, 0.21], [-0.006, 0.16], [-0.005, 0.125], [-0.01, 0.07], [-0.014, 0.055], [-0.008, 0.045], [-0.012, 0.032], [-0.003, 0.008], [0.06, 0], [0.06, 0.21]])}" ${paint(c.face)}/>
       <polygon points="${pts(hair)}" ${paint(c.hair)}/>
-      <circle class="head-eye" cx="${X(0.008)}" cy="${Y(HEAD_EYE_M)}" r="${Math.max(1.5, 0.008 * ky)}"/>
-      <polyline class="head-mouth" points="${pts([[-0.006, 0.042], [0.008, 0.04]])}" style="stroke:${c.mouth}"/>
+      ${eye}
+      ${mouth}
     </g>
     <g filter="url(#head-${el.id}-ears)">
       <ellipse cx="${X(FACE_DEPTH_M.ears)}" cy="${Y(0.115)}" rx="${Math.max(2, 0.02 * kx)}" ry="${0.032 * ky}" ${paint(c.skin)}/>

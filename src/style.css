@@ -845,6 +845,15 @@ header {
 .sim-frame .layer {
   will-change: filter;
 }
+/*
+ * The grain overlays too: blended over composited layers but painted in software, Safari redrew
+ * patches of them (around the pointer) against the wrong backdrop – a bright square that followed
+ * the pointer until the next full redraw. As their own layers they blend whole.
+ */
+.sim-frame .noise,
+.sim-frame .sky-grain {
+  will-change: filter;
+}
 
 /* Only drawn shapes take taps (to set the autofocus); sky and empty areas fall through. */
 .sim-frame .layer,

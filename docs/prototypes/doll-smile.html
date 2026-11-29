@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doll Smile</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Same page system as doll-redesign.html: contact sheet rows that scroll sideways on phones. */
+:root {
+  --bg: #f3f4f1;
+  --panel: #ffffff;
+  --fg: #1d2420;
+  --muted: #5e6a63;
+  --line: #d6dbd5;
+  --accent: #c2255c;
+  --good: #2f7d4f;
+  --warn: #a8641a;
+  --bad: #b3261e;
+  --scene: #dfe8ee;
+  --p1: #c2255c;
+  --p2: #7048e8;
+  --font-display: 'Space Grotesk', 'Avenir Next', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #151a17; --panel: #1e2521; --fg: #e6ebe7; --muted: #9aa69f; --line: #34403a;
+    --accent: #f06595; --good: #6cc48f; --warn: #e3a35a; --bad: #f2867f; --scene: #c9d6df;
+    --p1: #f06595; --p2: #9775fa;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #151a17; --panel: #1e2521; --fg: #e6ebe7; --muted: #9aa69f; --line: #34403a;
+  --accent: #f06595; --good: #6cc48f; --warn: #e3a35a; --bad: #f2867f; --scene: #c9d6df;
+  --p1: #f06595; --p2: #9775fa;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { overflow-x: hidden; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.55 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 64px;
+}
+main { max-width: 1320px; margin: 0 auto; display: grid; gap: 40px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.02rem; }
+p { margin: 0; max-width: 72ch; }
+section { display: grid; gap: 14px; min-width: 0; }
+.lede { display: grid; gap: 10px; }
+.muted { color: var(--muted); }
+.eyebrow { font: 500 0.72rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.verdict { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; min-width: 0; }
+.verdict ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; max-width: 78ch; }
+.verdict h3 { margin-top: 6px; }
+.rec { border-left: 3px solid var(--good); padding-left: 10px; }
+
+/* contact sheet */
+.sheet-row { display: grid; gap: 6px; min-width: 0; }
+.sheet-row header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.settings { font: 0.78rem var(--font-mono); color: var(--muted); }
+.frames { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+.frames .sep { flex: none; width: 1px; background: var(--line); margin: 0 4px; }
+.frame { flex: none; margin: 0; display: grid; gap: 2px; }
+.frame svg { display: block; border-radius: 6px; border: 1px solid var(--line); background: var(--scene); }
+.frame figcaption { font: 0.7rem var(--font-mono); color: var(--muted); }
+.colhead { display: flex; gap: 8px; font: 0.7rem var(--font-mono); color: var(--muted); overflow: hidden; }
+
+/* graph heads */
+.heads { display: flex; gap: 6px; align-items: flex-end; overflow-x: auto; padding: 3px 3px 6px; }
+.heads figure { flex: none; margin: 0; display: grid; gap: 2px; justify-items: center; }
+.heads svg { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.heads figcaption { font: 0.68rem var(--font-mono); color: var(--muted); }
+.heads .on { outline: 2px solid var(--good); outline-offset: 1px; border-radius: 6px; }
+.head-eye { fill: #3a2516; }
+.head-mouth, .head-ear-fold { fill: none; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.controls label, .controls .grp { display: grid; gap: 2px; font-size: 0.78rem; color: var(--muted); min-width: 0; }
+.controls select, .controls input[type=range] { font: inherit; font-size: 0.9rem; color: var(--fg); max-width: 100%; }
+.controls input[type=range] { width: 200px; touch-action: pan-y; }
+.controls output { font: 0.8rem var(--font-mono); color: var(--fg); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 0.85rem; border: 0; background: transparent; color: var(--fg); padding: 5px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* trigger demo */
+.trig { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.trig figure { margin: 0; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.trig svg { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+.trig figcaption { font-size: 0.86rem; display: grid; gap: 4px; }
+.trig .read { font: 0.72rem var(--font-mono); color: var(--muted); display: grid; gap: 1px; }
+.trig .read b { color: var(--fg); font-weight: 400; }
+.dofline { font: 0.78rem var(--font-mono); color: var(--muted); }
+@media (max-width: 520px) { .trig { grid-template-columns: 1fr; } .controls input[type=range] { width: 100%; } .controls label { width: 100%; } }
+
+/* the figurine's own colours: the scene is "the real world", same in both themes (from src/style.css .sim) */
+.fig .sclera { fill: #fbfaf6; stroke: #c99a68; stroke-width: 0.12; }
+.fig .iris { fill: #d6a256; }
+.fig .person2 .iris { fill: #9fd0f2; }
+.fig .iris.eye-simple { fill: #a9793c; }
+.fig .person2 .iris.eye-simple { fill: #6aa6d4; }
+.fig .person3 .iris { fill: #8fbf8a; }
+.fig .person3 .iris.eye-simple { fill: #5f9a5a; }
+.fig .iris-rays { stroke: #5a3412; stroke-width: 0.08; opacity: 0.7; fill: none; }
+.fig .person2 .iris-rays { stroke: #1f4f7a; }
+.fig .limbus { fill: none; stroke: #2a1a0d; stroke-width: 0.14; }
+.fig .pupil { fill: #111; }
+.fig .catchlight { fill: #fff; }
+.fig .lid { fill: none; stroke: #3a2516; stroke-width: 0.3; stroke-linecap: round; }
+.fig .ground { fill: #b9c6a5; }
+.fig .sky { fill: #dfe8ee; }
+.fig .subject { fill: none; stroke: #fff; stroke-width: 1.5; stroke-dasharray: 5 4; opacity: 0.9; }
+</style>
+
+<main>
+  <section class="lede">
+    <span class="eyebrow">Fotosim · livelier dolls · item 1 · prototype</span>
+    <h1>Smile when in focus</h1>
+    <p>Five candidate smiles on the real figurine (drawing copied from <code>src/ui/sim/figurine.ts</code>, same
+      per-part blur split as <code>sim.ts</code>: ears 9 cm behind the eyes, face and body in the eye plane, nose tip 3 cm
+      in front), the same smiles in the graph's profile heads, and an interactive demo of three ways to decide
+      <i>when</i> a person smiles.</p>
+  </section>
+
+  <section class="verdict" aria-labelledby="v-h">
+    <h2 id="v-h">Verdict</h2>
+    <ul>
+      <li><b>V1 Curve:</b> the neutral line, wider and with the corners turned up. Cheapest; disappears first when small.</li>
+      <li><b>V2 Open:</b> a dark open-mouth "D" shape, top teeth only close up. Has area, not just a line, so it still reads as a smile when the face is small.</li>
+      <li><b>V3 Open + cheeks:</b> V2, and the lower lids push up a little (the "real smile" look). Iris, pupil and catchlight stay visible.</li>
+      <li><b>V4 Squint:</b> V1 with closed "^ ^" eyes. Very readable, but it hides the eyes, and the catchlight is our main sharpness cue. Rejected for that reason.</li>
+      <li><b>V5 Blush:</b> V1 with pink cheeks. Reads well, even small and on person 2, but it says "embarrassed" or "sunburnt" more than "happy", and the mouth itself stays as weak as V1.</li>
+    </ul>
+    <p class="rec"><b>Recommendation: V3, triggered by A (eyes inside the depth of field), with a short ease (~200 ms).</b>
+      V3 is the only one that is clearly different from the neutral face both large and small, and it keeps the eyes
+      intact for judging sharpness. Trigger A matches the DOF band in the graph, works with manual focus, and is the test the wave easter egg reuses.
+      The ease stops faces flickering while you drag the focus ring, and it doesn't feel laggy.</p>
+    <h3>Open points</h3>
+    <ul>
+      <li>The current neutral mouth is already a slight smile (curve sags 1.4 cm). A flatter neutral makes the change much clearer.
+        Try the toggle below. I'd flatten it a little, not to a straight line.</li>
+      <li>The graph heads are tiny: the mouth is 1.4 cm deep, so at the smallest head (36 px wide) it is 2.5 px long. Draw the smile
+        only from <b>72 px head width</b> (kx ≥ 360 px/m), and below that leave the neutral mouth. Even at 72 px only V2/V3's dark wedge reads.</li>
+      <li>Should movement count? An in-focus runner with a smeared face smiling looks odd. Suggest: use the same hypot(defocus, smear) as the
+        sim, relative to the CoC, so a smeared person stops smiling.</li>
+      <li>On screen, a person just outside the DOF (say 1.1× CoC) looks perfectly sharp, but under A they don't smile. That can be
+        the lesson ("sharp on screen is not sharp in a print"), or it can confuse. C softens it (93% smile at 1.07×), but a half smile is harder to read.
+        Try f/16 at 2.4 m in the demo.</li>
+      <li>Trigger B needs an AF subject. With manual focus there is none, so it would have to fall back to A anyway.</li>
+      <li>The app would take <code>relativeBlur</code> at the eyes from <code>derive()</code> instead of the inline thin-lens math used here.
+        The app has two persons; the demo's third person is a prototype extra.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="sheet-h">
+    <h2 id="sheet-h">Contact sheet</h2>
+    <p class="muted">Each row is one mouth. Left: head and shoulders (big in frame). Right: whole figure (small in frame).
+      Blur = Gaussian σ at the eye plane in display px (front-focused, so ears blur more than the nose), via real
+      <code>feGaussianBlur</code> per depth group. Person 2 is the harder case (darker skin, less mouth contrast).</p>
+    <div class="controls">
+      <div class="grp">Person<span class="seg" id="s-person"><button data-v="person1" aria-pressed="true">Person 1</button><button data-v="person2">Person 2</button><button data-v="person3">Person 3</button></span></div>
+      <div class="grp">Neutral mouth<span class="seg" id="s-neutral"><button data-v="current" aria-pressed="true">Current</button><button data-v="flat">Flatter</button></span></div>
+    </div>
+    <div id="sheet" style="display:grid;gap:14px;min-width:0"></div>
+  </section>
+
+  <section aria-labelledby="graph-h">
+    <h2 id="graph-h">Graph profile heads</h2>
+    <p class="muted">The graph's profile head (geometry copied from <code>drawHead</code> in <code>graph.ts</code>) at the head widths
+      the graph uses: it switches from stick figure to head at 36 px (<code>HEAD_MIN_PX</code>). The vertical scale is capped at
+      447 px/m (the compact graph, 200 px tall). Drawn 1:1 in CSS px. A green outline marks the sizes where I'd draw the smile (≥ 72 px).</p>
+    <div id="graphheads" style="display:grid;gap:12px;min-width:0"></div>
+  </section>
+
+  <section aria-labelledby="trig-h">
+    <h2 id="trig-h">When does a person smile? (trigger)</h2>
+    <p class="muted">The same scene three times, one per trigger. Thin-lens math inline (CoC = diagonal/1500 on full frame);
+      the app would use <code>derive()</code>. The dashed box marks the subject used by trigger B. The persons stand at 2.5 m, 4.5 m and 8 m.</p>
+    <div class="controls">
+      <label>Focus distance <input type="range" id="t-focus" min="0" max="1000" value="500"><output id="t-focus-out"></output></label>
+      <label>Aperture <input type="range" id="t-n" min="0" max="8" step="1" value="1"><output id="t-n-out"></output></label>
+      <label>Focal length <select id="t-f"><option>35</option><option selected>50</option><option>85</option></select></label>
+      <div class="grp">Subject (B)<span class="seg" id="t-subj"><button data-v="0">Near</button><button data-v="1" aria-pressed="true">Middle</button><button data-v="2">Far</button></span></div>
+      <label>Smile <select id="t-var"></select></label>
+      <div class="grp">Neutral mouth<span class="seg" id="t-neutral"><button data-v="current" aria-pressed="true">Current</button><button data-v="flat">Flatter</button></span></div>
+      <div class="grp">Transition<span class="seg" id="t-ease"><button data-v="0">Instant</button><button data-v="1" aria-pressed="true">Ease 200 ms</button></span></div>
+    </div>
+    <p class="dofline" id="t-dof"></p>
+    <div class="trig" id="trig"></div>
+  </section>
+</main>
+
+<script>
+'use strict';
+// ====================================================================================
+// Port of src/ui/sim/figurine.ts (keep in sync by eye – prototype only). Only the mouth,
+// eyes (for V3/V4) and cheeks (V5) are new; everything else is copied verbatim.
+// ====================================================================================
+const DETAIL_MIN_PX_PER_CM = 3;
+const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(1 + i, 3 + i), 16) / 255);
+const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+const overlay = (base, top, a) => hex(rgb(base).map((b) => b + ((b < 0.5 ? 2 * b * top : 1 - 2 * (1 - b) * (1 - top)) - b) * a));
+const shade = (h, k) => hex(rgb(h).map((v) => v * k));
+const mix = (a, b, k) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * k));
+
+const PEOPLE = {
+  person1: { skin: '#e5a07e', hair: '#6c4545', style: 'shortCombover', shirt: '#c2255c', jeans: '#4a6fa5', shoes: '#3a3340' },
+  person2: { skin: '#b16a5b', hair: '#362c47', style: 'bobCut', shirt: '#7048e8', jeans: '#5b7fb8', shoes: '#5a3a2e' },
+  // Prototype only: a third person for the trigger demo.
+  person3: { skin: '#eeb4a4', hair: '#f27d65', style: 'shortCombover', shirt: '#2f9e44', jeans: '#3d5a80', shoes: '#3a3340' },
+};
+function tones(p) {
+  return {
+    face: overlay(p.skin, 1, 0.36),
+    earFold: shade(p.skin, 0.8),
+    nose: shade(p.skin, 0.94),
+    noseShade: shade(p.skin, 0.8),
+    nostril: shade(p.skin, 0.55),
+    freckle: shade(p.skin, 0.72),
+    noseHighlight: overlay(p.skin, 1, 0.75),
+    hairHighlight: overlay(p.hair, 1, 0.26),
+    mouth: shade(p.skin, 0.5),
+    sleeve: shade(p.shirt, 0.86),
+    cuff: shade(p.jeans, 1.18),
+    // new for the smile
+    mouthInside: shade(p.skin, 0.3),
+    blush: mix(overlay(p.skin, 1, 0.36), '#e8455a', 0.55),
+  };
+}
+const TONES = Object.fromEntries(Object.entries(PEOPLE).map(([k, p]) => [k, tones(p)]));
+
+const HEAD_SCALE = 23 / 28;
+const HEAD_TRANSFORM = `translate(${(-32 * HEAD_SCALE).toFixed(3)} ${(-165 - 28.5 * HEAD_SCALE).toFixed(3)}) scale(${HEAD_SCALE.toFixed(4)})`;
+const EARS = 'M18.3 37H18.5a4.5 4.5 0 0 1-.5-8.97V27H18.3Z M45.7 37H45.5a4.5 4.5 0 0 0 .5-8.97V27H45.7Z';
+const NECK = 'M37 40V52a5 5 0 0 1-10 0V40Z';
+const FACE = 'M32 13a14 14 0 0 1 14 14v6a14 14 0 1 1-28 0v-6a14 14 0 0 1 14-14Z';
+const EAR_FOLD = 'M17.6 30.2q-1.9 2.3.1 4.9M46.4 30.2q1.9 2.3-.1 4.9';
+const HAIR = {
+  shortCombover: (hair, hi) =>
+    `<path d="M40.26 12.63a7.93 7.93 0 0 1 4.6 8.35L44 27c-2.83-1.7-4.7-5.55-5.6-11.56a9.24 9.24 0 0 1-5.7 2.77c-1.82.2-3.39.29-4.7.29-3 0-5.67-.5-8-1.5 0 3.67-1.33 7.17-4 10.5l-.92-8.53A9 9 0 0 1 24.03 9H41c0 1.28-.26 2.51-.74 3.63Z" fill="${hair}"/><path d="M40.26 12.63c.48-1.12.74-2.35.74-3.63H24.03a9 9 0 0 0-8.95 9.97L16 27.5c2.67-3.33 4-6.83 4-10.5 2.33 1 5 1.5 8 1.5 1.31 0 2.88-.1 4.7-.29a9.24 9.24 0 0 0 7.56-5.58ZM44.88 20.84a7.91 7.91 0 0 0-2.42-6.73 9.29 9.29 0 0 1-3.45 4.5c1.04 4.22 2.7 7.01 5 8.39l.85-6.02.02-.14Z" fill="${hi}"/>`,
+  bobCut: (hair, hi) =>
+    `<path fill-rule="evenodd" d="M44 26a17.63 17.63 0 0 1-3.35-5.6A32.92 32.92 0 0 1 30 22.04c-4.85 0-9.14-.83-12.9-2.5A13.95 13.95 0 0 0 16 25v1.03c-.73.08-1.42.34-2 .73v-1.38C14 16.33 21.16 9 30 9s16 7.33 16 16.38v1.38a4.47 4.47 0 0 0-2-.73V26Zm-9 20.06v-1.98A14.04 14.04 0 0 0 43.42 35h.08c.93 0 1.78-.28 2.5-.76v6.38c0 .47-.02.95-.06 1.41A34.63 34.63 0 0 1 35 46.06Zm-20.94-4.03A34.63 34.63 0 0 0 25 46.06v-1.98A14.04 14.04 0 0 1 16.58 35h-.08c-.93 0-1.79-.28-2.5-.76v6.38c0 .47.02.95.06 1.41Z" fill="${hair}"/><path d="M30 9c-8.84 0-16 7.33-16 16.38v1.38c.58-.4 1.27-.65 2-.73V25c0-1.94.4-3.8 1.1-5.47a31.35 31.35 0 0 0 12.9 2.5c3.9 0 7.46-.54 10.65-1.62A17.63 17.63 0 0 0 44 26v.03c.73.08 1.42.34 2 .73v-1.38C46 16.33 38.84 9 30 9Z" fill="${hi}"/>`,
+};
+
+// ---------- eyes (copied), plus the two smile treatments ----------
+const EYE_Y = -165;
+function drawEye(x, pxPerCm) {
+  const y = EYE_Y;
+  const irisR = 1.0;
+  const white = `<ellipse class="sclera" cx="${x}" cy="${y}" rx="2.3" ry="1.45"/>`;
+  if (irisR * pxPerCm < DETAIL_MIN_PX_PER_CM) return `${white}<circle class="iris eye-simple" cx="${x}" cy="${y}" r="${irisR}"/>`;
+  const rays = Array.from({ length: 18 }, (_, i) => {
+    const a = (i / 18) * Math.PI * 2;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    return `M${(x + c * 0.5).toFixed(3)},${(y + s * 0.5).toFixed(3)} L${(x + c * 0.92).toFixed(3)},${(y + s * 0.92).toFixed(3)}`;
+  }).join(' ');
+  return `<g class="eye-detail">
+    ${white}
+    <circle class="iris" cx="${x}" cy="${y}" r="${irisR}"/>
+    <path class="iris-rays" d="${rays}"/>
+    <circle class="limbus" cx="${x}" cy="${y}" r="${irisR - 0.04}"/>
+    <circle class="pupil" cx="${x}" cy="${y}" r="0.42"/>
+    <circle class="catchlight" cx="${x + 0.32}" cy="${y - 0.34}" r="0.19"/>
+    <path class="lid" d="M${x - 2.4},${y + 0.15} Q${x},${y - 2.1} ${x + 2.4},${y + 0.15}"/>
+  </g>`;
+}
+/** V3: the lower lid (face colour) pushes up by `k` (0..1) – covers the lower sclera, keeps pupil and catchlight. */
+function lowerLid(x, k, t, pxPerCm) {
+  if (k <= 0.01) return '';
+  const y = EYE_Y;
+  const edge = y + 1.55 - 0.75 * k;   // at the eye corners
+  const mid = y + 1.6 - 1.15 * k;     // under the iris: stops just below the pupil
+  const ctrl = 2 * mid - edge;        // quadratic control so the curve passes through `mid`
+  const line = pxPerCm >= DETAIL_MIN_PX_PER_CM
+    ? `<path d="M${x - 2.5},${edge} Q${x},${ctrl} ${x + 2.5},${edge}" fill="none" stroke="${t.earFold}" stroke-width="0.22" stroke-linecap="round"/>` : '';
+  return `<path d="M${x - 2.7},${y + 2} L${x - 2.7},${edge} Q${x},${ctrl} ${x + 2.7},${edge} L${x + 2.7},${y + 2} Z" fill="${t.face}"/>${line}`;
+}
+/** V4: closed happy eyes "^". */
+function squintEye(x, t) {
+  const y = EYE_Y;
+  return `<path d="M${x - 2.3},${y + 0.7} Q${x},${y - 1.9} ${x + 2.3},${y + 0.7}" fill="none" stroke="#3a2516" stroke-width="0.75" stroke-linecap="round"/>`;
+}
+
+// ---------- nose (copied) ----------
+const NOSE = 'M0,-165 L-2.4,-158.6 Q0,-157.2 2.4,-158.6 Z';
+const FRECKLES = [[-1.1, -160.4], [-0.5, -161.6], [0.6, -160.9], [1.2, -159.9], [0.1, -162.6], [-1.5, -159.3]];
+const NOSE_LEFT = 'M0,-165 L-2.4,-158.6 Q-1.3,-157.95 0,-157.9 Z';
+const NOSE_RIGHT = 'M0,-165 L2.4,-158.6 Q1.3,-157.95 0,-157.9 Z';
+function noseDefs(id, t) {
+  const fade = (name, color) =>
+    `<linearGradient id="${id}-nose-${name}" gradientUnits="userSpaceOnUse" x1="0" y1="-157.4" x2="0" y2="-165">
+      <stop offset="0.3" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient>`;
+  return `${fade('lit', t.nose)}${fade('shade', t.noseShade)}
+    <clipPath id="${id}-nose-clip"><path d="${NOSE}" transform="translate(0 -0.08)"/></clipPath>`;
+}
+function drawNose(id, t, pxPerCm) {
+  const body = `<path d="${NOSE_RIGHT}" fill="url(#${id}-nose-lit)"/><path d="${NOSE_LEFT}" fill="url(#${id}-nose-shade)"/>`;
+  if (pxPerCm < DETAIL_MIN_PX_PER_CM) return body;
+  const nostril = (x, a) => `<ellipse cx="${x}" cy="-158.32" rx="0.52" ry="0.2" transform="rotate(${a} ${x} -158.32)" fill="${t.nostril}"/>`;
+  return `${body}<g clip-path="url(#${id}-nose-clip)">${nostril(-0.95, 16)}${nostril(0.95, -16)}</g>
+    ${FRECKLES.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.13" fill="${t.freckle}" opacity="0.8"/>`).join('')}
+    <ellipse cx="0.6" cy="-159.1" rx="0.42" ry="0.3" fill="${t.noseHighlight}" opacity="0.8"/>`;
+}
+
+// ---------- body (copied) ----------
+const stroke = (d, color, width) => `<path d="${d}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" fill="none"/>`;
+const mirrored = (left) => `${left}<g transform="scale(-1 1)">${left}</g>`;
+const SHIRT = 'M-4.6,-147 Q0,-140 4.6,-147 C10,-146.6 16.2,-145.4 18.4,-139.5 Q19.6,-136 19.6,-130 L18.8,-90 Q18.8,-85 14.6,-85 L-14.6,-85 Q-18.8,-85 -18.8,-90 L-19.6,-130 Q-19.6,-136 -18.4,-139.5 C-16.2,-145.4 -10,-146.6 -4.6,-147 Z';
+function underShirt(p, t) {
+  return `<path d="M-15.5,-90 L-14.8,-6 L-3.6,-6 L-0.7,-68 L0.7,-68 L3.6,-6 L14.8,-6 L15.5,-90 Z" fill="${p.jeans}"/>
+    ${mirrored(
+      `<rect x="-15.2" y="-10.5" width="11.8" height="3.4" rx="0.8" fill="${t.cuff}"/>
+      <path d="M-15,-7.5 H-4 Q-2.2,-7.5 -2.2,-5.2 V-2.4 H-18.4 V-3.6 Q-18.4,-7.5 -15,-7.5 Z" fill="${p.shoes}"/>
+      <rect x="-18.6" y="-2.6" width="16.6" height="2.6" rx="1" fill="#f4f1ea"/>
+      ${stroke('M-20.3,-124 Q-23.3,-108 -22.2,-95', p.skin, 6.2)}
+      <circle cx="-22.1" cy="-91" r="3.6" fill="${p.skin}"/>
+      ${stroke('M-17,-138.4 Q-20.4,-130 -21,-121.5', t.sleeve, 9.4)}`,
+    )}`;
+}
+
+// ====================================================================================
+// Mouths. Every mouth is one closed shape: corner L, upper control U, corner R, lower
+// control D (M L Q U R Q D L Z), stroked 1.3 cm like the current line. A "line" mouth has
+// D = U (zero area), so all shapes morph into each other for the graded trigger.
+// ====================================================================================
+const MOUTH = {
+  current: { L: [-3.8, -155.8], U: [0, -153], R: [3.8, -155.8], D: [0, -153] },   // figurine.ts today
+  flat:    { L: [-3.6, -155.2], U: [0, -154.1], R: [3.6, -155.2], D: [0, -154.1] },
+  curve:   { L: [-4.6, -156.7], U: [0, -151.6], R: [4.6, -156.7], D: [0, -151.6] },
+  open:    { L: [-4.7, -156.6], U: [0, -154.7], R: [4.7, -156.6], D: [0, -150.2] },
+};
+const VARIANTS = [
+  { id: 'v1', name: 'V1 Curve', mouth: 'curve' },
+  { id: 'v2', name: 'V2 Open', mouth: 'open' },
+  { id: 'v3', name: 'V3 Open + cheeks', mouth: 'open', lids: true },
+  { id: 'v4', name: 'V4 Squint', mouth: 'curve', squint: true },
+  { id: 'v5', name: 'V5 Blush', mouth: 'curve', blush: true },
+];
+const lerp = (a, b, k) => a + (b - a) * k;
+const lp = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+function mouthShape(neutral, target, k) {
+  const m = {};
+  for (const key of ['L', 'U', 'R', 'D']) m[key] = lp(MOUTH[neutral][key], MOUTH[target][key], k);
+  return m;
+}
+const ptStr = (p) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`;
+const mouthPath = (m) => `M${ptStr(m.L)} Q${ptStr(m.U)} ${ptStr(m.R)} Q${ptStr(m.D)} ${ptStr(m.L)} Z`;
+
+function drawMouth(id, t, opts, pxPerCm) {
+  const v = opts.variant;
+  const k = v ? opts.amount : 0;
+  const m = mouthShape(opts.neutral, v ? v.mouth : opts.neutral, k);
+  const d = mouthPath(m);
+  const open = Math.abs(m.D[1] - m.U[1]) > 0.3;
+  // Top teeth only close up and when clearly open: a light band would wash out the dark shape when small.
+  const teeth = open && k > 0.5 && pxPerCm >= DETAIL_MIN_PX_PER_CM
+    ? `<clipPath id="${id}-mouth"><path d="${d}"/></clipPath>
+       <path clip-path="url(#${id}-mouth)" d="M${m.L[0]},${m.L[1] - 0.3} Q${m.U[0]},${m.U[1] - 0.3} ${m.R[0]},${m.R[1] - 0.3} L${m.R[0]},${m.R[1] + 1.1} Q${m.U[0]},${m.U[1] + 1.4} ${m.L[0]},${m.L[1] + 1.1} Z" fill="#f4efe6" opacity="${((k - 0.5) * 2).toFixed(2)}"/>`
+    : '';
+  return `<path d="${d}" fill="${open ? t.mouthInside : 'none'}" stroke="${t.mouth}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>${teeth}`;
+}
+
+/**
+ * Person `pid` split into its depth groups, as figure() in figurine.ts. `opts`:
+ * { variant (or null for neutral), amount 0..1, neutral: 'current'|'flat', uid (unique id prefix) }.
+ */
+function figure(pid, pxPerCm, opts) {
+  const p = PEOPLE[pid];
+  const t = TONES[pid];
+  const id = opts.uid;
+  const v = opts.variant;
+  const k = v ? opts.amount : 0;
+  const head = (svg) => `<g transform="${HEAD_TRANSFORM}">${svg}</g>`;
+  const squint = v && v.squint && k > 0.5;
+  const eyes = squint
+    ? squintEye(-4.8, t) + squintEye(4.8, t)
+    : drawEye(-4.8, pxPerCm) + drawEye(4.8, pxPerCm) +
+      (v && v.lids ? lowerLid(-4.8, k, t, pxPerCm) + lowerLid(4.8, k, t, pxPerCm) : '');
+  const blush = v && v.blush && k > 0.01
+    ? [-7.4, 7.4].map((x) => `<ellipse cx="${x}" cy="-158.6" rx="2.7" ry="1.6" fill="${t.blush}" opacity="${(0.75 * k).toFixed(2)}"/>`).join('')
+    : '';
+  return {
+    defs: noseDefs(id, t),
+    ears: head(`<path d="${EARS}" fill="${p.skin}"/>${stroke(EAR_FOLD, t.earFold, 0.7)}`),
+    body: `${underShirt(p, t)}
+      ${head(`<path d="${NECK}" fill="${p.skin}"/><path d="${FACE}" fill="${t.face}"/>`)}
+      <path d="${SHIRT}" fill="${p.shirt}"/>
+      ${head(`<g transform="translate(2 2)">${HAIR[p.style](p.hair, t.hairHighlight)}</g>`)}
+      ${blush}${eyes}${drawMouth(id, t, opts, pxPerCm)}`,
+    nose: drawNose(id, t, pxPerCm),
+  };
+}
+
+// ====================================================================================
+// Optics (prototype – the app takes these from derive()).
+// ====================================================================================
+const SIGMA_PER_DISC = 0.5, MAX_BLUR_PX = 60;
+const DEPTH = { ears: 0.09, body: 0, nose: -0.03 };       // FACE_DEPTH_M
+const COC_MM = Math.hypot(36, 24) / 1500;                 // ≈ 0.0288 mm
+function blurDiscMm(f, N, focusM, objM) {
+  const s = Math.max(focusM * 1000, f * 1.001), d = objM * 1000;
+  const k = (f * f) / (N * (s - f));
+  if (d <= f) return Infinity;
+  return (k * Math.abs(d - s)) / d;
+}
+let uid = 0;
+const nextId = () => `u${uid++}`;
+
+/** One person's three depth groups, each with its own blur, as drawPerson() in sim.ts. */
+function personLayers(parts, tf, sigma, W, H, id, cls) {
+  const layer = (k) => {
+    const sg = sigma(DEPTH[k]);
+    if (sg < 0.05) return `<g transform="${tf}">${parts[k]}</g>`;
+    return `<filter id="${id}${k}" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="${sg.toFixed(2)}"/></filter>
+      <g filter="url(#${id}${k})"><g transform="${tf}">${parts[k]}</g></g>`;
+  };
+  return `<defs>${parts.defs}</defs><g class="${cls}">${layer('ears')}${layer('body')}${layer('nose')}</g>`;
+}
+
+// ====================================================================================
+// Contact sheet
+// ====================================================================================
+const state = { person: 'person1', neutral: 'current' };
+const BLURS = [
+  { name: 'sharp', s: 0 },
+  { name: 'slight', s: 0.7 },
+  { name: 'medium', s: 1.8 },
+  { name: 'heavy', s: 4.5 },
+];
+const SIZES = {
+  // big: head and shoulders, 85 mm, ~34 cm across the frame; small: whole figure, 50 mm, ~2.6 m across.
+  big: { f: 85, N: 2, view: [0, -158], across: 0.34 },
+  small: { f: 50, N: 2, view: [0, -92], across: 2.6 },
+};
+/** Sigma (px) for an offset from the eye plane, with focus placed in front so the eye plane gets `target`. */
+function sheetSigma(size, W, target) {
+  const sz = SIZES[size];
+  const d = (sz.across * sz.f) / 36 + sz.f / 1000;    // distance giving that field width on full frame
+  const px = (mm) => Math.min(MAX_BLUR_PX, (mm / 36) * W * SIGMA_PER_DISC);
+  if (target <= 0) return () => 0;
+  let lo = sz.f / 1000 * 1.02, hi = d;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (px(blurDiscMm(sz.f, sz.N, mid, d)) > target) lo = mid; else hi = mid;
+  }
+  const s = (lo + hi) / 2;
+  return (off) => px(blurDiscMm(sz.f, sz.N, s, d + off));
+}
+function sheetFrame(pid, variant, size, blur, W, H) {
+  const sz = SIZES[size];
+  const pxPerCm = W / (sz.across * 100);
+  const [cx, cy] = sz.view;
+  const tf = `translate(${(W / 2 - cx * pxPerCm).toFixed(2)} ${(H / 2 - cy * pxPerCm).toFixed(2)}) scale(${pxPerCm.toFixed(4)})`;
+  const id = nextId();
+  const parts = figure(pid, pxPerCm, { variant, amount: 1, neutral: state.neutral, uid: id });
+  const sigma = sheetSigma(size, W, blur.s);
+  return `<svg class="fig" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${variant ? variant.name : 'neutral'}, ${size}, ${blur.name}">
+    <g transform="${tf}"><rect class="ground" x="-2000" y="0" width="4000" height="2000"/></g>
+    ${personLayers(parts, tf, sigma, W, H, id, pid)}</svg>`;
+}
+const narrow = () => matchMedia('(max-width: 520px)').matches;
+function renderSheet() {
+  const W = narrow() ? 104 : 124, H = W;
+  const rows = [{ name: `Neutral (${state.neutral === 'flat' ? 'flatter' : 'current'})`, v: null }, ...VARIANTS.map((v) => ({ name: v.name, v }))];
+  const mouthPx = (size) => ((9.4 * W) / (SIZES[size].across * 100)).toFixed(1);
+  document.getElementById('sheet').innerHTML = rows.map((r) => `
+    <div class="sheet-row"><header><h3>${r.name}</h3><span class="settings">big: mouth ≈ ${mouthPx('big')} px wide · small: ≈ ${mouthPx('small')} px</span></header>
+    <div class="frames">
+      ${BLURS.map((b) => `<figure class="frame">${sheetFrame(state.person, r.v, 'big', b, W, H)}<figcaption>big · ${b.name}${b.s ? ` σ${b.s}` : ''}</figcaption></figure>`).join('')}
+      <span class="sep"></span>
+      ${BLURS.map((b) => `<figure class="frame">${sheetFrame(state.person, r.v, 'small', b, W, H)}<figcaption>small · ${b.name}${b.s ? ` σ${b.s}` : ''}</figcaption></figure>`).join('')}
+    </div></div>`).join('');
+}
+
+// ====================================================================================
+// Graph profile heads (geometry from drawHead() in graph.ts)
+// ====================================================================================
+const FACE_DEPTH_M = { noseTip: -0.03, ears: 0.09, backOfHead: 0.17 };
+const HEAD_NECK_M = 0.07, HEAD_EYE_M = 0.132;
+const KY_CAP = (176 - 34 - 8) / 0.3;   // compact graph: h 200 → groundY 176, plotTop 34
+const SMILE_MIN_HEAD_PX = 72;
+const HEAD_SIZES = [36, 48, 60, 72, 100, 140, 200];
+function personColors(pid) {
+  const { skin, hair, style } = PEOPLE[pid];
+  const t = TONES[pid];
+  return { skin, hair, longHair: style === 'bobCut', face: t.face, earFold: t.earFold, nose: t.nose, mouth: t.mouth, inside: t.mouthInside, blush: t.blush };
+}
+function drawHead(pid, headPx, variant) {
+  const kx = headPx / (FACE_DEPTH_M.backOfHead - FACE_DEPTH_M.noseTip);
+  const ky = Math.min(kx, KY_CAP);
+  const pad = 6;
+  const X = (dx) => (dx - FACE_DEPTH_M.noseTip) * kx + pad;
+  const top = (HEAD_NECK_M + 0.235) * ky;
+  const Hh = Math.ceil(top + pad + 4);
+  const Y = (dy) => Hh - 2 - (HEAD_NECK_M + dy) * ky;
+  const pts = (list) => list.map(([dx, dy]) => `${X(dx).toFixed(1)},${Y(dy).toFixed(1)}`).join(' ');
+  const c = personColors(pid);
+  const paint = (color) => `style="fill:${color}"`;
+  const skullL = X(-0.02), skullR = X(FACE_DEPTH_M.backOfHead);
+  const skull = { x: (-0.02 + FACE_DEPTH_M.backOfHead) / 2, y: 0.13, rx: (FACE_DEPTH_M.backOfHead + 0.02) / 2, ry: 0.105 };
+  const around = (deg, grow) => { const a = (deg * Math.PI) / 180; return [skull.x + Math.cos(a) * skull.rx * grow, skull.y + Math.sin(a) * skull.ry * grow]; };
+  const arc = (from, to, grow) => Array.from({ length: 13 }, (_, i) => around(from + ((to - from) * i) / 12, grow));
+  const hair = c.longHair
+    ? [...arc(150, -62, 1.08), [0.135, 0.03], [0.07, 0.05], [0.055, 0.15], [0.025, 0.19]]
+    : [...arc(150, -22, 1.05), [0.15, 0.1], [0.1, 0.165], [0.035, 0.192]];
+  const smile = variant && headPx >= SMILE_MIN_HEAD_PX;
+  const eyeR = Math.max(1.5, 0.008 * ky);
+  const ex = X(0.008), ey = Y(HEAD_EYE_M);
+  let eye = `<circle class="head-eye" cx="${ex}" cy="${ey}" r="${eyeR}"/>`;
+  let mouth = `<polyline class="head-mouth" points="${pts([[-0.006, 0.042], [0.008, 0.04]])}" style="stroke:${c.mouth}"/>`;
+  let cheek = '';
+  if (smile) {
+    if (variant.mouth === 'open') {
+      // A dark wedge opening at the lips, its back corner pulled up.
+      mouth = `<polygon points="${pts([[-0.008, 0.046], [0.004, 0.044], [0.012, 0.05], [0.004, 0.034], [-0.006, 0.036]])}" style="fill:${c.inside};stroke:${c.mouth};stroke-width:1;stroke-linejoin:round"/>`;
+    } else {
+      mouth = `<polyline class="head-mouth" points="${pts([[-0.007, 0.043], [0.003, 0.039], [0.012, 0.047]])}" style="stroke:${c.mouth}"/>`;
+    }
+    if (variant.lids) eye = `<path d="M${ex - eyeR},${ey} A${eyeR},${eyeR} 0 0 1 ${ex + eyeR},${ey} Q${ex},${ey - eyeR * 0.1} ${ex - eyeR},${ey} Z" class="head-eye"/>`;
+    if (variant.squint) eye = `<path d="M${ex - eyeR * 1.4},${ey + eyeR * 0.4} Q${ex},${ey - eyeR * 1.4} ${ex + eyeR * 1.4},${ey + eyeR * 0.4}" fill="none" stroke="#3a2516" stroke-width="${Math.max(1.1, eyeR * 0.6).toFixed(2)}" stroke-linecap="round"/>`;
+    if (variant.blush) cheek = `<ellipse cx="${X(0.035)}" cy="${Y(0.075)}" rx="${0.018 * kx}" ry="${0.011 * ky}" style="fill:${c.blush};opacity:0.75"/>`;
+  }
+  const Wh = Math.ceil(X(FACE_DEPTH_M.backOfHead + 0.005) + pad);
+  return `<svg width="${Wh}" height="${Hh}" viewBox="0 0 ${Wh} ${Hh}" class="${smile ? 'on' : ''}" role="img" aria-label="profile head ${headPx}px">
+    <g>
+      <rect x="${X(0.04)}" y="${Y(0.02)}" width="${X(0.11) - X(0.04)}" height="${Hh - Y(0.02)}" ${paint(c.skin)}/>
+      <rect x="${X(-0.01)}" y="${Y(-0.035)}" width="${X(0.16) - X(-0.01)}" height="${Hh - Y(-0.035)}" rx="${0.008 * kx}" style="fill:var(--${pid === 'person2' ? 'p2' : 'p1'})"/>
+      <ellipse cx="${(skullL + skullR) / 2}" cy="${Y(0.13)}" rx="${(skullR - skullL) / 2}" ry="${0.105 * ky}" ${paint(c.face)}/>
+      <polygon points="${pts([[0.02, 0.21], [-0.006, 0.16], [-0.005, 0.125], [-0.01, 0.07], [-0.014, 0.055], [-0.008, 0.045], [-0.012, 0.032], [-0.003, 0.008], [0.06, 0], [0.06, 0.21]])}" ${paint(c.face)}/>
+      <polygon points="${pts(hair)}" ${paint(c.hair)}/>
+      ${cheek}${eye}${mouth}
+    </g>
+    <g>
+      <ellipse cx="${X(FACE_DEPTH_M.ears)}" cy="${Y(0.115)}" rx="${Math.max(2, 0.02 * kx)}" ry="${0.032 * ky}" ${paint(c.skin)}/>
+      <ellipse class="head-ear-fold" cx="${X(FACE_DEPTH_M.ears)}" cy="${Y(0.115)}" rx="${Math.max(1, 0.01 * kx)}" ry="${0.018 * ky}" style="stroke:${c.earFold}"/>
+    </g>
+    <g><polygon points="${pts([[-0.004, 0.128], [FACE_DEPTH_M.noseTip, 0.085], [-0.008, 0.07]])}" ${paint(c.nose)}/></g>
+  </svg>`;
+}
+function renderGraphHeads() {
+  const rows = [{ name: 'Neutral (today)', v: null }, ...VARIANTS.map((v) => ({ name: v.name, v }))];
+  document.getElementById('graphheads').innerHTML = rows.map((r) => `
+    <div class="sheet-row"><header><h3>${r.name}</h3></header>
+    ${['person1', 'person2'].map((pid) => `<div class="heads">${HEAD_SIZES.map((px) => `<figure>${drawHead(pid, px, r.v)}<figcaption>${px}px</figcaption></figure>`).join('')}</div>`).join('')}</div>`).join('');
+}
+
+// ====================================================================================
+// Trigger demo
+// ====================================================================================
+const STOPS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22];
+const CAM_H = 1.5;
+const CAST = [
+  { pid: 'person1', d: 2.5, lat: -0.62, name: 'Near' },
+  { pid: 'person2', d: 4.5, lat: 0.12, name: 'Middle' },
+  { pid: 'person3', d: 8.0, lat: 1.6, name: 'Far' },
+];
+const TRIGGERS = [
+  { id: 'A', title: 'A · eyes inside the depth of field', note: 'Smiles while the eyes are acceptably sharp (blur ≤ CoC).' },
+  { id: 'B', title: 'B · only the current subject', note: 'Only the subject smiles, and only while sharp. Needs an AF subject.' },
+  { id: 'C', title: 'C · graded', note: 'Full smile up to 1× CoC, fading out to neutral at 2× CoC (the "slight" band).' },
+];
+const demo = { subject: 1, ease: true, variant: 'v3', shown: TRIGGERS.map(() => CAST.map(() => 0)) };
+const elx = (id) => document.getElementById(id);
+const focusM = () => +(0.8 * Math.pow(30 / 0.8, +elx('t-focus').value / 1000)).toFixed(2);
+function targetAmount(trig, i, rb) {
+  if (trig === 'A') return rb <= 1 ? 1 : 0;
+  if (trig === 'B') return i === demo.subject && rb <= 1 ? 1 : 0;
+  return Math.max(0, Math.min(1, 2 - rb));
+}
+function dofLimits(f, N, s) {
+  const H = (f * f) / (N * COC_MM) / 1000 + f / 1000;
+  const near = (s * (H - f / 1000)) / (H + s - 2 * f / 1000);
+  const far = s >= H ? Infinity : (s * (H - f / 1000)) / (H - s);
+  return [near, far];
+}
+function drawScene(ti, W, H, opt) {
+  const { f, N, s } = opt;
+  const variant = VARIANTS.find((v) => v.id === demo.variant);
+  const horizon = H / 2;
+  let out = `<rect class="sky" x="0" y="0" width="${W}" height="${horizon}"/><rect class="ground" x="0" y="${horizon}" width="${W}" height="${H - horizon}"/>`;
+  const reads = [];
+  // Far to near, so nearer persons cover farther ones.
+  [...CAST.keys()].sort((a, b) => CAST[b].d - CAST[a].d).forEach((i) => {
+    const c = CAST[i];
+    const fieldM = (0.036 * (c.d - f / 1000)) / (f / 1000);
+    const perM = W / fieldM, pxPerCm = perM / 100;
+    const cx = W / 2 + c.lat * perM, groundY = horizon + CAM_H * perM;
+    const tf = `translate(${cx.toFixed(2)} ${groundY.toFixed(2)}) scale(${pxPerCm.toFixed(4)})`;
+    const id = nextId();
+    const amount = demo.shown[ti][i];
+    const parts = figure(c.pid, pxPerCm, { variant, amount, neutral: state.neutral, uid: id });
+    const sigma = (off) => Math.min(MAX_BLUR_PX, (blurDiscMm(f, N, s, c.d + off) / 36) * W * SIGMA_PER_DISC);
+    out += personLayers(parts, tf, sigma, W, H, id, c.pid);
+    if (TRIGGERS[ti].id === 'B' && i === demo.subject) {
+      const hw = 16 * pxPerCm;
+      out += `<rect class="subject" x="${(cx - hw).toFixed(1)}" y="${(groundY - 182 * pxPerCm).toFixed(1)}" width="${(2 * hw).toFixed(1)}" height="${(32 * pxPerCm).toFixed(1)}" rx="3"/>`;
+    }
+  });
+  CAST.forEach((c, i) => {
+    const rb = blurDiscMm(f, N, s, c.d) / COC_MM;
+    reads.push(`${c.name} ${c.d} m · blur <b>${rb < 10 ? rb.toFixed(2) : rb.toFixed(0)}× CoC</b> · smile <b>${Math.round(demo.shown[ti][i] * 100)}%</b>`);
+  });
+  return { svg: `<svg class="fig" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${TRIGGERS[ti].title}">${out}</svg>`, reads };
+}
+let anim = 0, lastT = 0;
+function demoParams() {
+  return { f: +elx('t-f').value, N: STOPS[+elx('t-n').value], s: focusM() };
+}
+function demoTargets() {
+  const { f, N, s } = demoParams();
+  return TRIGGERS.map((tr) => CAST.map((c, i) => targetAmount(tr.id, i, blurDiscMm(f, N, s, c.d) / COC_MM)));
+}
+function renderDemo() {
+  const p = demoParams();
+  elx('t-focus-out').textContent = `${p.s} m`;
+  elx('t-n-out').textContent = `f/${p.N}`;
+  const [near, far] = dofLimits(p.f, p.N, p.s);
+  elx('t-dof').textContent = `Depth of field ${near.toFixed(2)} m – ${far === Infinity ? '∞' : far.toFixed(2) + ' m'} (CoC ${COC_MM.toFixed(4)} mm)`;
+  const W = 420, H = 280;
+  elx('trig').innerHTML = TRIGGERS.map((tr, ti) => {
+    const { svg, reads } = drawScene(ti, W, H, p);
+    return `<figure>${svg}<figcaption><b>${tr.title}</b><span class="muted">${tr.note}</span><span class="read">${reads.map((r) => `<span>${r}</span>`).join('')}</span></figcaption></figure>`;
+  }).join('');
+}
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function stepDemo(now) {
+  const targets = demoTargets();
+  const dt = lastT ? Math.min(64, now - lastT) : 16;
+  lastT = now;
+  let moving = false;
+  demo.shown = demo.shown.map((row, ti) => row.map((v, i) => {
+    const tgt = targets[ti][i];
+    if (!demo.ease || reduceMotion) return tgt;
+    // Linear ramp: the full 0 → 1 change takes 200 ms.
+    const step = dt / 200;
+    const nv = Math.abs(tgt - v) <= step ? tgt : v + Math.sign(tgt - v) * step;
+    if (nv !== tgt) moving = true;
+    return nv;
+  }));
+  renderDemo();
+  anim = moving ? requestAnimationFrame(stepDemo) : 0;
+  if (!moving) lastT = 0;
+}
+function kickDemo() { if (!anim) anim = requestAnimationFrame(stepDemo); }
+
+// ---------- wiring ----------
+function seg(id, onPick) {
+  const root = elx(id);
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    for (const x of root.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+    onPick(b.dataset.v);
+  });
+}
+seg('s-person', (v) => { state.person = v; renderSheet(); });
+function setNeutral(v) {
+  state.neutral = v;
+  for (const b of document.querySelectorAll('#s-neutral button, #t-neutral button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  renderSheet();
+  renderDemo();
+}
+seg('s-neutral', setNeutral);
+seg('t-neutral', setNeutral);
+seg('t-subj', (v) => { demo.subject = +v; kickDemo(); });
+seg('t-ease', (v) => { demo.ease = v === '1'; kickDemo(); });
+elx('t-var').innerHTML = VARIANTS.map((v) => `<option value="${v.id}"${v.id === demo.variant ? ' selected' : ''}>${v.name}</option>`).join('');
+elx('t-var').addEventListener('input', () => { demo.variant = elx('t-var').value; kickDemo(); });
+for (const id of ['t-focus', 't-n', 't-f']) elx(id).addEventListener('input', kickDemo);
+// Start focused on the middle person.
+elx('t-focus').value = String(Math.round((1000 * Math.log(4.5 / 0.8)) / Math.log(30 / 0.8)));
+demo.shown = demoTargets();
+let lastNarrow = narrow();
+addEventListener('resize', () => { if (narrow() !== lastNarrow) { lastNarrow = narrow(); renderSheet(); } });
+renderSheet();
+renderGraphHeads();
+renderDemo();
+</script>
+</html>

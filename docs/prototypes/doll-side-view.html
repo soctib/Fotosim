@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doll Side View</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Same page style as doll-redesign.html: a contact sheet, one row per situation, scrolling sideways on phones. */
+:root {
+  --bg: #f3f4f1;
+  --panel: #ffffff;
+  --fg: #1d2420;
+  --muted: #5e6a63;
+  --line: #d6dbd5;
+  --accent: #c2255c;
+  --good: #2f7d4f;
+  --warn: #a8641a;
+  --bad: #b3261e;
+  --scene: #dfe8ee;
+  --font-display: 'Space Grotesk', 'Avenir Next', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #151a17; --panel: #1e2521; --fg: #e6ebe7; --muted: #9aa69f; --line: #34403a;
+    --accent: #f06595; --good: #6cc48f; --warn: #e3a35a; --bad: #f2867f; --scene: #c9d6df;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #151a17; --panel: #1e2521; --fg: #e6ebe7; --muted: #9aa69f; --line: #34403a;
+  --accent: #f06595; --good: #6cc48f; --warn: #e3a35a; --bad: #f2867f; --scene: #c9d6df;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { overflow-x: hidden; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.55 var(--font-body);
+  margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 64px;
+}
+main { max-width: 1320px; margin: 0 auto; display: grid; gap: 40px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.02rem; }
+p { margin: 0; max-width: 68ch; }
+section { display: grid; gap: 14px; min-width: 0; }
+.lede { display: grid; gap: 10px; }
+.muted { color: var(--muted); }
+.eyebrow { font: 500 0.72rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.verdict { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; }
+.verdict ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; max-width: 80ch; }
+
+/* contact sheet */
+.sheet { display: grid; gap: 22px; min-width: 0; }
+.sheet-row { display: grid; gap: 8px; min-width: 0; }
+.sheet-row header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.settings { font: 0.78rem var(--font-mono); color: var(--muted); }
+.frames { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; min-width: 0; }
+.frame { flex: none; margin: 0; display: grid; gap: 4px; align-content: start; }
+.frame svg { display: block; border-radius: 6px; border: 1px solid var(--line); background: var(--scene); }
+.frame figcaption { font-size: 0.8rem; display: flex; justify-content: space-between; gap: 8px; }
+.frame .sig { font: 0.7rem var(--font-mono); color: var(--muted); }
+.frame.wide figcaption { max-width: 100%; }
+
+/* try it */
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.controls label { display: grid; gap: 2px; font-size: 0.78rem; color: var(--muted); }
+.controls select, .controls input[type=range] { font: inherit; font-size: 0.9rem; color: var(--fg); max-width: 100%; }
+.controls output { font: 0.8rem var(--font-mono); color: var(--fg); }
+.controls button { font: inherit; font-size: 0.9rem; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+.controls button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+.try-out { display: grid; gap: 6px; min-width: 0; }
+.try-out svg { display: block; width: 100%; max-width: 760px; height: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--scene); }
+.readout { font: 0.8rem var(--font-mono); color: var(--muted); }
+
+.big { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 6px; min-width: 0; }
+.big figure { margin: 0; flex: none; display: grid; gap: 4px; align-content: start; }
+.big svg { display: block; border-radius: 8px; border: 1px solid var(--line); background: var(--scene); }
+.big figcaption { font-size: 0.8rem; max-width: 220px; }
+.tag { font: 500 0.7rem var(--font-mono); padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+
+/* The scene is "the real world": same colours in both themes. Eyes as in src/style.css (.sim …). */
+.fig .sclera { fill: #fbfaf6; stroke: #c99a68; stroke-width: 0.12; }
+.fig .iris { fill: #d6a256; }
+.fig .person-person2 .iris { fill: #9fd0f2; }
+.fig .iris.eye-simple { fill: #a9793c; }
+.fig .person-person2 .iris.eye-simple { fill: #6aa6d4; }
+.fig .iris-rays { stroke: #5a3412; stroke-width: 0.08; opacity: 0.7; fill: none; }
+.fig .person-person2 .iris-rays { stroke: #1f4f7a; }
+.fig .limbus { fill: none; stroke: #2a1a0d; stroke-width: 0.14; }
+.fig .pupil { fill: #111; }
+.fig .catchlight { fill: #fff; }
+.fig .lid { fill: none; stroke: #3a2516; stroke-width: 0.3; stroke-linecap: round; }
+.fig .eye-dot { fill: #3a2516; }
+</style>
+
+<main>
+  <section class="lede">
+    <span class="eyebrow">Fotosim · livelier dolls §2 · prototype</span>
+    <h1>The doll from the side</h1>
+    <p>Walking and running persons drawn in profile, facing the way they move, next to today's front-on doll.
+      The front doll below is a copy of <code>src/ui/sim/figurine.ts</code>. The profile head follows the graph's
+      profile heads (<code>graph.ts</code>) in the figurine's colours. Every blurred frame uses the camera image's
+      filters: a Gaussian blur per depth group, and a stretched sideways blur for movement
+      (σ<sub>x</sub> = √(defocus² + smear²), σ<sub>y</sub> = defocus), with the model's speeds
+      (walking 1.4 m/s, running 4 m/s, driving 14 m/s) and a tripod camera.</p>
+  </section>
+
+  <section class="verdict" aria-labelledby="v-h">
+    <h2 id="v-h">Verdict</h2>
+    <ul>
+      <li><b>A · Profile, simple limbs:</b> round strokes for arms and legs, like today's front arms. Cheapest. Reads well when small, looks stiff when big.</li>
+      <li><b>B · Profile, shaped limbs:</b> tapered jeans with a knee, sleeves, profile sneakers, a shirt with chest and back. Same head as A.</li>
+      <li><b>C · Three-quarter:</b> the front Personas head turned (eyes and nose shifted, one ear), narrower shirt, stride foreshortened. Closest to the front doll, but the stride and the direction read worse, and you get the drawing work of both views.</li>
+      <li><b>D · B as a walk cycle:</b> the same drawing, driven by a looping gait. A photo freezes one moment anyway, so the strip shows which moments read well.</li>
+      <li><b>Recommendation: B, static key pose</b> (one phase per person, so two walkers aren't clones). Drop the ear/nose depth split in profile and use <b>far limbs · body · near limbs</b> (±12 cm) as the three depth groups. In practice even those hardly differ at body scale: the smear does all the visible work. Driving: <b>A, car outline</b> (the UI already says "fährt Auto" and the speed is 50 km/h).</li>
+      <li><b>Open:</b> (1) direction rule: the model moves persons the same way as the photographer, so both face the same way. Which way, left→right? (2) Big framings aim at the eyes like the app, so with a long lens the legs leave the frame and only lean and bent arms show running. (3) Bike/scooter would need their own speed (~6 m/s) and new texts, not 14 m/s. (4) Car colour per person, or neutral? (5) Graph heads still look at the camera, not the way the person moves. Fine?</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="line-h">
+    <h2 id="line-h">Lineup: front doll next to every side variant</h2>
+    <p class="muted">No blur. Each persona standing front-on (today's doll), then walking and running in A, B and C, in both directions.</p>
+    <div class="big" id="lineup1"></div>
+    <div class="big" id="lineup2"></div>
+    <div class="big" id="heads"></div>
+  </section>
+
+  <section aria-labelledby="sheet-h">
+    <h2 id="sheet-h">Contact sheet</h2>
+    <p class="muted">Person 1 walks to the right, person 2 runs to the left, both at the same distance. Tripod, so only the persons smear.
+      The numbers are σ in px: <b>smear</b> (walker · runner) and <b>defocus</b> for far limbs · body · near limbs.</p>
+    <div class="sheet" id="sheet"></div>
+  </section>
+
+  <section aria-labelledby="depth-h">
+    <h2 id="depth-h">Why the per-part depth blur fades in profile</h2>
+    <p class="muted">85 mm f/1.4 at 1 m, focus on the nose tip and then on the (near) ear. Front: ears 9 cm behind the eyes, nose tip 3 cm in front, so the split is easy to see because it is symmetric and at the edge of the head.
+      Profile: the near ear sits about 4 cm in front of the eye and the nose about 3.5 cm behind it, all inside the head outline. Only the ear shows it (ear · face · nose in the numbers), and with no matching pair to compare it reads as "slightly soft" rather than "focus in front of / behind the eyes".
+      At body scale (the sheet above) the far and near limbs (±12 cm) are the biggest depth split left, and even that disappears next to the movement smear.</p>
+    <div class="frames" id="depth"></div>
+  </section>
+
+  <section aria-labelledby="cycle-h">
+    <h2 id="cycle-h">D · Which moment the shutter catches</h2>
+    <p class="muted">Variant B through one gait cycle (8 phases), 1/1000 s. In the app a fixed key pose per person would replace the random moment.</p>
+    <div class="sheet" id="cycle"></div>
+  </section>
+
+  <section aria-labelledby="drive-h">
+    <h2 id="drive-h">Driving (open question)</h2>
+    <p class="muted">The model has one driving speed: 14 m/s (50 km/h). The bike and the scooter are shown at that speed too, which is unrealistic for both. They would need their own speed and text.
+      The car's side panel is about 60 cm closer than the driver's eyes and gets its own blur.</p>
+    <div class="sheet" id="drive"></div>
+  </section>
+
+  <section aria-labelledby="try-h">
+    <h2 id="try-h">Try it</h2>
+    <div class="controls">
+      <label for="t-var">Variant
+        <select id="t-var"><option value="A">A · profile, simple</option><option value="B" selected>B · profile, shaped</option><option value="C">C · three-quarter</option></select></label>
+      <label for="t-mot">Movement
+        <select id="t-mot">
+          <option value="walk" selected>walking</option><option value="run">running</option>
+          <option value="car">driving · car</option><option value="bike">driving · bike</option><option value="scooter">driving · scooter</option><option value="runpose">driving · running pose</option>
+        </select></label>
+      <label for="t-per">Persona
+        <select id="t-per"><option value="person1">person 1</option><option value="person2">person 2</option></select></label>
+      <label>Direction
+        <span class="seg" role="group" aria-label="Direction"><button type="button" id="t-right" aria-pressed="true">→</button><button type="button" id="t-left" aria-pressed="false">←</button></span></label>
+      <label for="t-frm">Framing
+        <select id="t-frm"><option value="big" selected>big (whole person)</option><option value="close">close (85 mm, legs cut)</option><option value="small">small in frame</option></select></label>
+      <label for="t-sh">Shutter <output id="t-sh-out"></output>
+        <input id="t-sh" type="range" min="0" max="10" step="1" value="6"></label>
+      <label for="t-n">Aperture
+        <select id="t-n"><option value="1.4" selected>f/1.4</option><option value="2.8">f/2.8</option><option value="5.6">f/5.6</option><option value="11">f/11</option></select></label>
+      <label for="t-bl">Focus miss <output id="t-bl-out"></output>
+        <input id="t-bl" type="range" min="0" max="100" step="1" value="0"></label>
+      <button type="button" id="t-play" aria-pressed="false">Play</button>
+    </div>
+    <div class="try-out">
+      <svg id="try" class="fig" viewBox="0 0 720 480" role="img" aria-label="Interactive frame"></svg>
+      <p class="readout" id="try-read"></p>
+      <p class="muted" id="try-note" style="font-size:0.8rem">Playing: the person crosses the frame at real speed (driving in quarter speed), the shutter blur stays as set. With reduced motion the page never starts on its own.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+'use strict';
+// =====================================================================================
+// Colours and the front figurine: a straight copy of src/ui/sim/figurine.ts (JS instead of TS).
+// =====================================================================================
+const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(1 + i, 3 + i), 16) / 255);
+const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+const overlay = (base, top, a) => hex(rgb(base).map((b) => b + ((b < 0.5 ? 2 * b * top : 1 - 2 * (1 - b) * (1 - top)) - b) * a));
+const shade = (h, k) => hex(rgb(h).map((v) => v * k));
+
+const PEOPLE = {
+  person1: { skin: '#e5a07e', hair: '#6c4545', style: 'shortCombover', shirt: '#c2255c', jeans: '#4a6fa5', shoes: '#3a3340', car: '#7f97ad' },
+  person2: { skin: '#b16a5b', hair: '#362c47', style: 'bobCut', shirt: '#7048e8', jeans: '#5b7fb8', shoes: '#5a3a2e', car: '#c9b27c' },
+};
+function tones(p) {
+  return {
+    face: overlay(p.skin, 1, 0.36), earFold: shade(p.skin, 0.8), nose: shade(p.skin, 0.94), noseShade: shade(p.skin, 0.8),
+    nostril: shade(p.skin, 0.55), freckle: shade(p.skin, 0.72), noseHighlight: overlay(p.skin, 1, 0.75),
+    hairHighlight: overlay(p.hair, 1, 0.26), mouth: shade(p.skin, 0.5), sleeve: shade(p.shirt, 0.86), cuff: shade(p.jeans, 1.18),
+  };
+}
+const TONES = { person1: tones(PEOPLE.person1), person2: tones(PEOPLE.person2) };
+const DETAIL_MIN_PX_PER_CM = 3;
+const HEAD_SCALE = 23 / 28;
+const HEAD_TRANSFORM = `translate(${(-32 * HEAD_SCALE).toFixed(3)} ${(-165 - 28.5 * HEAD_SCALE).toFixed(3)}) scale(${HEAD_SCALE.toFixed(4)})`;
+const EARS = 'M18.3 37H18.5a4.5 4.5 0 0 1-.5-8.97V27H18.3Z M45.7 37H45.5a4.5 4.5 0 0 0 .5-8.97V27H45.7Z';
+const NECK = 'M37 40V52a5 5 0 0 1-10 0V40Z';
+const FACE = 'M32 13a14 14 0 0 1 14 14v6a14 14 0 1 1-28 0v-6a14 14 0 0 1 14-14Z';
+const EAR_FOLD = 'M17.6 30.2q-1.9 2.3.1 4.9M46.4 30.2q1.9 2.3-.1 4.9';
+const HAIR = {
+  shortCombover: (hair, hi) =>
+    `<path d="M40.26 12.63a7.93 7.93 0 0 1 4.6 8.35L44 27c-2.83-1.7-4.7-5.55-5.6-11.56a9.24 9.24 0 0 1-5.7 2.77c-1.82.2-3.39.29-4.7.29-3 0-5.67-.5-8-1.5 0 3.67-1.33 7.17-4 10.5l-.92-8.53A9 9 0 0 1 24.03 9H41c0 1.28-.26 2.51-.74 3.63Z" fill="${hair}"/><path d="M40.26 12.63c.48-1.12.74-2.35.74-3.63H24.03a9 9 0 0 0-8.95 9.97L16 27.5c2.67-3.33 4-6.83 4-10.5 2.33 1 5 1.5 8 1.5 1.31 0 2.88-.1 4.7-.29a9.24 9.24 0 0 0 7.56-5.58ZM44.88 20.84a7.91 7.91 0 0 0-2.42-6.73 9.29 9.29 0 0 1-3.45 4.5c1.04 4.22 2.7 7.01 5 8.39l.85-6.02.02-.14Z" fill="${hi}"/>`,
+  bobCut: (hair, hi) =>
+    `<path fill-rule="evenodd" d="M44 26a17.63 17.63 0 0 1-3.35-5.6A32.92 32.92 0 0 1 30 22.04c-4.85 0-9.14-.83-12.9-2.5A13.95 13.95 0 0 0 16 25v1.03c-.73.08-1.42.34-2 .73v-1.38C14 16.33 21.16 9 30 9s16 7.33 16 16.38v1.38a4.47 4.47 0 0 0-2-.73V26Zm-9 20.06v-1.98A14.04 14.04 0 0 0 43.42 35h.08c.93 0 1.78-.28 2.5-.76v6.38c0 .47-.02.95-.06 1.41A34.63 34.63 0 0 1 35 46.06Zm-20.94-4.03A34.63 34.63 0 0 0 25 46.06v-1.98A14.04 14.04 0 0 1 16.58 35h-.08c-.93 0-1.79-.28-2.5-.76v6.38c0 .47.02.95.06 1.41Z" fill="${hair}"/><path d="M30 9c-8.84 0-16 7.33-16 16.38v1.38c.58-.4 1.27-.65 2-.73V25c0-1.94.4-3.8 1.1-5.47a31.35 31.35 0 0 0 12.9 2.5c3.9 0 7.46-.54 10.65-1.62A17.63 17.63 0 0 0 44 26v.03c.73.08 1.42.34 2 .73v-1.38C46 16.33 38.84 9 30 9Z" fill="${hi}"/>`,
+};
+function drawEye(x, pxPerCm) {
+  const y = -165, irisR = 1.0;
+  const white = `<ellipse class="sclera" cx="${x}" cy="${y}" rx="2.3" ry="1.45"/>`;
+  if (irisR * pxPerCm < DETAIL_MIN_PX_PER_CM) return `${white}<circle class="iris eye-simple" cx="${x}" cy="${y}" r="${irisR}"/>`;
+  const rays = Array.from({ length: 18 }, (_, i) => {
+    const a = (i / 18) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    return `M${(x + c * 0.5).toFixed(3)},${(y + s * 0.5).toFixed(3)} L${(x + c * 0.92).toFixed(3)},${(y + s * 0.92).toFixed(3)}`;
+  }).join(' ');
+  return `<g class="eye-detail">${white}<circle class="iris" cx="${x}" cy="${y}" r="${irisR}"/><path class="iris-rays" d="${rays}"/>
+    <circle class="limbus" cx="${x}" cy="${y}" r="${irisR - 0.04}"/><circle class="pupil" cx="${x}" cy="${y}" r="0.42"/>
+    <circle class="catchlight" cx="${x + 0.32}" cy="${y - 0.34}" r="0.19"/>
+    <path class="lid" d="M${x - 2.4},${y + 0.15} Q${x},${y - 2.1} ${x + 2.4},${y + 0.15}"/></g>`;
+}
+const NOSE = 'M0,-165 L-2.4,-158.6 Q0,-157.2 2.4,-158.6 Z';
+const FRECKLES = [[-1.1, -160.4], [-0.5, -161.6], [0.6, -160.9], [1.2, -159.9], [0.1, -162.6], [-1.5, -159.3]];
+const NOSE_LEFT = 'M0,-165 L-2.4,-158.6 Q-1.3,-157.95 0,-157.9 Z';
+const NOSE_RIGHT = 'M0,-165 L2.4,-158.6 Q1.3,-157.95 0,-157.9 Z';
+function noseDefs(id, t) {
+  const fade = (name, color) => `<linearGradient id="${id}-nose-${name}" gradientUnits="userSpaceOnUse" x1="0" y1="-157.4" x2="0" y2="-165">
+      <stop offset="0.3" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient>`;
+  return `${fade('lit', t.nose)}${fade('shade', t.noseShade)}<clipPath id="${id}-nose-clip"><path d="${NOSE}" transform="translate(0 -0.08)"/></clipPath>`;
+}
+function drawNose(id, t, pxPerCm) {
+  const body = `<path d="${NOSE_RIGHT}" fill="url(#${id}-nose-lit)"/><path d="${NOSE_LEFT}" fill="url(#${id}-nose-shade)"/>`;
+  if (pxPerCm < DETAIL_MIN_PX_PER_CM) return body;
+  const nostril = (x, a) => `<ellipse cx="${x}" cy="-158.32" rx="0.52" ry="0.2" transform="rotate(${a} ${x} -158.32)" fill="${t.nostril}"/>`;
+  return `${body}<g clip-path="url(#${id}-nose-clip)">${nostril(-0.95, 16)}${nostril(0.95, -16)}</g>
+    ${FRECKLES.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.13" fill="${t.freckle}" opacity="0.8"/>`).join('')}
+    <ellipse cx="0.6" cy="-159.1" rx="0.42" ry="0.3" fill="${t.noseHighlight}" opacity="0.8"/>`;
+}
+const stroke = (d, color, width) => `<path d="${d}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" fill="none"/>`;
+const mirrored = (left) => `${left}<g transform="scale(-1 1)">${left}</g>`;
+const SHIRT = 'M-4.6,-147 Q0,-140 4.6,-147 C10,-146.6 16.2,-145.4 18.4,-139.5 Q19.6,-136 19.6,-130 L18.8,-90 Q18.8,-85 14.6,-85 L-14.6,-85 Q-18.8,-85 -18.8,-90 L-19.6,-130 Q-19.6,-136 -18.4,-139.5 C-16.2,-145.4 -10,-146.6 -4.6,-147 Z';
+function underShirt(p, t) {
+  return `<path d="M-15.5,-90 L-14.8,-6 L-3.6,-6 L-0.7,-68 L0.7,-68 L3.6,-6 L14.8,-6 L15.5,-90 Z" fill="${p.jeans}"/>
+    ${mirrored(`<rect x="-15.2" y="-10.5" width="11.8" height="3.4" rx="0.8" fill="${t.cuff}"/>
+      <path d="M-15,-7.5 H-4 Q-2.2,-7.5 -2.2,-5.2 V-2.4 H-18.4 V-3.6 Q-18.4,-7.5 -15,-7.5 Z" fill="${p.shoes}"/>
+      <rect x="-18.6" y="-2.6" width="16.6" height="2.6" rx="1" fill="#f4f1ea"/>
+      ${stroke('M-20.3,-124 Q-23.3,-108 -22.2,-95', p.skin, 6.2)}
+      <circle cx="-22.1" cy="-91" r="3.6" fill="${p.skin}"/>
+      ${stroke('M-17,-138.4 Q-20.4,-130 -21,-121.5', t.sleeve, 9.4)}`)}`;
+}
+/** Front-on figure (figurine.ts `figure()`), as depth layers. */
+function frontFigure(id, pxPerCm, uid) {
+  const p = PEOPLE[id], t = TONES[id];
+  const head = (svg) => `<g transform="${HEAD_TRANSFORM}">${svg}</g>`;
+  return {
+    defs: noseDefs(uid, t),
+    layers: [
+      { dm: 0.09, svg: head(`<path d="${EARS}" fill="${p.skin}"/>${stroke(EAR_FOLD, t.earFold, 0.7)}`) },
+      { dm: 0, svg: `${underShirt(p, t)}${head(`<path d="${NECK}" fill="${p.skin}"/><path d="${FACE}" fill="${t.face}"/>`)}
+        <path d="${SHIRT}" fill="${p.shirt}"/>${head(`<g transform="translate(2 2)">${HAIR[p.style](p.hair, t.hairHighlight)}</g>`)}
+        ${drawEye(-4.8, pxPerCm)}${drawEye(4.8, pxPerCm)}${stroke('M-3.8,-155.8 Q0,-153 3.8,-155.8', t.mouth, 1.3)}` },
+      { dm: -0.03, svg: drawNose(uid, t, pxPerCm) },
+    ],
+  };
+}
+
+// =====================================================================================
+// Side view: geometry helpers (cm, origin at the feet, facing right = +x; mirrored for left)
+// =====================================================================================
+const D2R = Math.PI / 180;
+const n2 = (v) => (Math.round(v * 100) / 100).toString();
+const pt = (p) => `${n2(p[0])},${n2(p[1])}`;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/** Unit vector for an angle in degrees measured forward (+x) from straight down. */
+const dv = (a) => [Math.sin(a * D2R), Math.cos(a * D2R)];
+const along = (p, a, l) => [p[0] + dv(a)[0] * l, p[1] + dv(a)[1] * l];
+const rotAbout = (p, c, deg) => {
+  const r = deg * D2R, x = p[0] - c[0], y = p[1] - c[1];
+  return [c[0] + x * Math.cos(r) - y * Math.sin(r), c[1] + x * Math.sin(r) + y * Math.cos(r)];
+};
+const angleOf = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]) / D2R; // same convention as dv
+const poly = (pts, color, w) =>
+  `<path d="M${pts.map(pt).join(' L')}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+/** Quad around segment a→b with half widths w1 at a and w2 at b. */
+function taper(a, b, w1, w2) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+  return `M${pt([a[0] + nx * w1, a[1] + ny * w1])} L${pt([b[0] + nx * w2, b[1] + ny * w2])} L${pt([b[0] - nx * w2, b[1] - ny * w2])} L${pt([a[0] - nx * w1, a[1] - ny * w1])}Z`;
+}
+/** Two-bone IK: joint between a and target t (lengths l1, l2); bend −1 puts the joint on the forward/upper side. */
+function ik(a, t, l1, l2, bend) {
+  const dx = t[0] - a[0], dy = t[1] - a[1];
+  const d = Math.min(Math.hypot(dx, dy), l1 + l2 - 0.01);
+  const base = Math.atan2(dy, dx);
+  const b = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+  const ang = base + bend * b;
+  return [a[0] + Math.cos(ang) * l1, a[1] + Math.sin(ang) * l1];
+}
+
+const THIGH = 43, SHIN = 41, UPPER_ARM = 26, FOREARM = 22;
+const HIP = [0, -90];
+const SHOULDER = [-0.5, -139.5];
+
+/**
+ * Gait: joint angles over a cycle. phase 0…1; leg angles forward from vertical, knee/elbow flexion.
+ * Walking: knee flexes in early swing, nearly straight in stance. Running: bigger thigh swing biased
+ * forward, deep knee flexion in swing, arms bent ~90°, forward lean.
+ */
+function gait(motion, phase) {
+  const p = phase * 2 * Math.PI;
+  const run = motion === 'run';
+  const leg = (q) => run
+    ? { thigh: 10 + 38 * Math.sin(q), knee: 22 + 95 * Math.max(0, Math.cos(q + 0.7)) ** 1.4 }
+    : { thigh: 23 * Math.sin(q), knee: 5 + 52 * Math.max(0, Math.cos(q + 0.55)) ** 2 };
+  const arm = (q) => run
+    ? { sh: -42 * Math.sin(q) - 6, el: 88 + 12 * Math.max(0, -Math.sin(q)) }
+    : { sh: -20 * Math.sin(q), el: 12 + 16 * Math.max(0, -Math.sin(q)) };
+  return { lean: run ? 11 : 2.5, legs: [leg(p), leg(p + Math.PI)], arms: [arm(p), arm(p + Math.PI)] };
+}
+/** Key poses: the phase drawn when nothing animates. */
+const KEY = { walk: 0.3, run: 0.28 };
+
+function legJoints(hip, thigh, knee) {
+  const K = along(hip, thigh, THIGH), shin = thigh - knee, A = along(K, shin, SHIN);
+  return { H: hip, K, A, shin, rot: clamp(-0.6 * shin, -38, 38) };
+}
+function legFromIk(hip, ankle) {
+  const K = ik(hip, ankle, THIGH, SHIN, -1);
+  const shin = angleOf(K, ankle);
+  return { H: hip, K, A: ankle, shin, rot: 0 };
+}
+/** Lowest y of a shoe (heel −7…toe +20 at sole y +5.6 below the ankle, rotated). */
+function shoeBottom(L) {
+  const r = L.rot * D2R;
+  return Math.max(...[[-7, 5.6], [20, 5.6]].map(([x, y]) => L.A[1] + x * Math.sin(r) + y * Math.cos(r)));
+}
+
+// ---------- limbs, style A (strokes) and B (shaped) ----------
+function shoe(L, color, style) {
+  const tf = `translate(${pt(L.A)}) rotate(${n2(L.rot)})`;
+  if (style === 'A') return `<g transform="${tf}"><path d="M-6.5,-3.5 Q-8,5.6 -4,5.6 H17 Q20.5,5.6 19.5,2 Q17.5,-2.2 9,-3.2 Z" fill="${color}"/><rect x="-7" y="3.4" width="27" height="2.3" rx="1" fill="#f4f1ea"/></g>`;
+  return `<g transform="${tf}"><path d="M-6.2,-5 Q-8.4,1 -6.6,4 L18.6,4 Q21.4,3.6 20.2,0.6 Q18.6,-2.6 11.6,-3.4 L4.6,-5.4 Q-1,-7.4 -6.2,-5 Z" fill="${color}"/>
+    <path d="M3.4,-4.6 L8.6,-3.4 M5.6,-5 L10.4,-3.2" stroke="#f4f1ea" stroke-width="0.7" stroke-linecap="round" opacity="0.8"/>
+    <path d="M-7.2,3 H19.4 Q21,3 20.6,4.6 Q20.2,6 18.6,6 H-5.8 Q-7.6,6 -7.6,4.4 Z" fill="#f4f1ea"/></g>`;
+}
+function leg(L, c, style) {
+  if (style === 'A') {
+    const cuffTop = along(L.A, L.shin + 180, 6.5), cuffBot = along(L.A, L.shin + 180, 2.2);
+    return `${poly([L.H, L.K, cuffTop], c.jeans, 12)}<path d="${taper(cuffTop, cuffBot, 6.2, 6.2)}" fill="${c.cuff}"/>${shoe(L, c.shoes, 'A')}`;
+  }
+  const cuffTop = along(L.A, L.shin + 180, 7.5), cuffBot = along(L.A, L.shin + 180, 2.6);
+  return `<path d="${taper(L.H, L.K, 7.8, 5.9)}" fill="${c.jeans}"/><circle cx="${n2(L.K[0])}" cy="${n2(L.K[1])}" r="5.9" fill="${c.jeans}"/>
+    <path d="${taper(L.K, cuffTop, 5.9, 5.2)}" fill="${c.jeans}"/><path d="${taper(cuffTop, cuffBot, 5.6, 5.6)}" fill="${c.cuff}"/>${shoe(L, c.shoes, 'B')}`;
+}
+function arm(S, E, W, c, style) {
+  const fa = angleOf(E, W), ua = angleOf(S, E);
+  const handC = along(W, fa, 2.4);
+  if (style === 'A') {
+    return `${poly([S, E, W], c.skin, 6.2)}<circle cx="${n2(handC[0])}" cy="${n2(handC[1])}" r="3.6" fill="${c.skin}"/>${poly([S, along(S, ua, 12)], c.sleeve, 10)}`;
+  }
+  const sl = along(S, ua, 13.5);
+  return `<path d="${taper(S, E, 3.4, 3)}" fill="${c.skin}"/><circle cx="${n2(E[0])}" cy="${n2(E[1])}" r="3" fill="${c.skin}"/>
+    <path d="${taper(E, W, 3, 2.5)}" fill="${c.skin}"/>
+    <ellipse cx="${n2(handC[0])}" cy="${n2(handC[1])}" rx="3.1" ry="4.1" transform="rotate(${n2(-fa)} ${n2(handC[0])} ${n2(handC[1])})" fill="${c.skin}"/>
+    <path d="${taper(along(S, ua + 180, 2), sl, 6, 5.1)}" fill="${c.sleeve}"/>`;
+}
+/** Colours for near and far limbs: far ones a touch darker (they're in the body's shadow). */
+function limbColors(p, t, far) {
+  const k = far ? 0.84 : 1, f = (h) => (far ? shade(h, k) : h);
+  return { skin: f(p.skin), sleeve: f(t.sleeve), jeans: f(p.jeans), cuff: f(t.cuff), shoes: f(p.shoes) };
+}
+
+// ---------- profile head (graph.ts drawHead, mirrored to face right, in cm; neck centred on x 0) ----------
+const PROFILE_HEAD_SCALE = 1.12;
+const PX = (dx) => 7.5 - dx * 100;
+const PY = (dy) => -151.8 - dy * 100; // dy: metres above the chin; eyes at 0.132 → −165
+const ppts = (list) => list.map(([dx, dy]) => `${n2(PX(dx))},${n2(PY(dy))}`).join(' ');
+function profileHead(id, pxPerCm) {
+  const p = PEOPLE[id], t = TONES[id];
+  const long = p.style === 'bobCut';
+  const skull = { x: (-0.02 + 0.17) / 2, y: 0.13, rx: (0.17 + 0.02) / 2, ry: 0.105 };
+  const around = (deg, grow) => [skull.x + Math.cos(deg * D2R) * skull.rx * grow, skull.y + Math.sin(deg * D2R) * skull.ry * grow];
+  const arc = (from, to, grow) => Array.from({ length: 13 }, (_, i) => around(from + ((to - from) * i) / 12, grow));
+  const hair = long
+    ? [...arc(150, -62, 1.08), [0.135, 0.03], [0.07, 0.05], [0.055, 0.15], [0.025, 0.19]]
+    : [...arc(150, -22, 1.05), [0.15, 0.1], [0.1, 0.165], [0.035, 0.192]];
+  // Highlight on the crown, like the Personas hair's lighter top.
+  const hairHi = [...arc(145, 62, long ? 1.08 : 1.05), ...arc(62, 145, 0.86)];
+  const ex = PX(0.014), ey = -165;
+  const eye = pxPerCm * 1.0 < DETAIL_MIN_PX_PER_CM
+    ? `<circle class="eye-dot" cx="${n2(ex)}" cy="${ey}" r="0.8"/>`
+    : `<g class="eye-detail"><path class="sclera" d="M${n2(ex - 1)},${ey - 1.3} Q${n2(ex + 1.5)},${ey - 0.6} ${n2(ex + 1.3)},${ey + 0.2} Q${n2(ex + 0.6)},${ey + 1.2} ${n2(ex - 1)},${ey + 1.2} Q${n2(ex - 1.6)},${ey} ${n2(ex - 1)},${ey - 1.3}Z"/>
+        <ellipse class="iris" cx="${n2(ex + 0.55)}" cy="${ey}" rx="0.55" ry="0.95"/><ellipse class="pupil" cx="${n2(ex + 0.78)}" cy="${ey}" rx="0.24" ry="0.42"/>
+        <circle class="catchlight" cx="${n2(ex + 0.75)}" cy="${ey - 0.42}" r="0.16"/>
+        <path class="lid" d="M${n2(ex - 1.2)},${ey - 1.35} Q${n2(ex + 0.8)},${ey - 1.7} ${n2(ex + 1.5)},${ey - 0.5}"/></g>`;
+  // Scaled up about the eye so the head matches the front doll's big Personas head (28 cm tall, not 23).
+  const big = (svg) => `<g transform="translate(${n2(ex)} ${ey}) scale(${PROFILE_HEAD_SCALE}) translate(${n2(-ex)} ${-ey})">${svg}</g>`;
+  return {
+    face: big(`<rect x="${n2(PX(0.11))}" y="${n2(PY(0.02))}" width="7" height="9.5" fill="${p.skin}"/>
+      <ellipse cx="${n2(PX(skull.x))}" cy="${n2(PY(0.13))}" rx="9.5" ry="10.5" fill="${t.face}"/>
+      <polygon points="${ppts([[0.02, 0.21], [-0.006, 0.16], [-0.005, 0.125], [-0.01, 0.07], [-0.014, 0.055], [-0.008, 0.045], [-0.012, 0.032], [-0.003, 0.008], [0.06, 0], [0.06, 0.21]])}" fill="${t.face}"/>
+      <polygon points="${ppts(hair)}" fill="${p.hair}"/>
+      <polygon points="${ppts(hairHi)}" fill="${t.hairHighlight}"/>
+      ${eye}
+      <polyline points="${ppts([[-0.006, 0.042], [0.008, 0.04]])}" stroke="${t.mouth}" stroke-width="0.9" stroke-linecap="round" fill="none"/>`),
+    ear: big(`<ellipse cx="${n2(PX(0.09))}" cy="${n2(PY(0.115))}" rx="2" ry="3.2" fill="${p.skin}"/>
+      <ellipse cx="${n2(PX(0.09))}" cy="${n2(PY(0.115))}" rx="1" ry="1.8" stroke="${t.earFold}" stroke-width="0.6" fill="none"/>`),
+    nose: big(`<polygon points="${ppts([[-0.004, 0.128], [-0.03, 0.085], [-0.008, 0.07]])}" fill="${t.nose}"/>`),
+  };
+}
+
+const SHIRT_SIDE = 'M-5.5,-147.5 C-9.5,-147 -12.2,-144 -12.6,-138 L-12.2,-112 Q-12.6,-96 -11.4,-89 Q-11,-85 -7,-85 L8,-85 Q11.4,-85 11.6,-89 Q12.6,-100 12.2,-116 Q12.4,-130 10.6,-138 C9,-144.6 6,-147.5 3.2,-147.6 Q-1,-144.6 -5.5,-147.5 Z';
+const SHIRT_HEM = 'M-12.25,-101 Q-12.6,-96 -11.4,-89 Q-11,-85 -7,-85 L8,-85 Q11.4,-85 11.6,-89 Q12.3,-96 12.35,-101 Z';
+const SHIRT_BACK_SHADE = 'M-12.6,-138 L-12.2,-112 Q-12.6,-96 -11.4,-89 Q-11,-85 -7,-85 L-4,-85 Q-8.6,-110 -7.5,-140 Q-10.5,-141 -12.6,-138 Z';
+
+/**
+ * Upper body: shirt, neck, profile head, tilted by `lean` around the hip, moved so the hip sits at `hip`.
+ * Returns markup for the body layer, the ear and nose layers, a hem for over the near leg, and the global shoulder.
+ */
+function upperBody(id, hip, lean, pxPerCm, style) {
+  const p = PEOPLE[id], t = TONES[id];
+  const tf = `translate(${n2(hip[0] - HIP[0])} ${n2(hip[1] - HIP[1])}) rotate(${n2(lean)} ${HIP[0]} ${HIP[1]})`;
+  const h = profileHead(id, pxPerCm);
+  const shirt = `<path d="${SHIRT_SIDE}" fill="${p.shirt}"/>${style === 'B' ? `<path d="${SHIRT_BACK_SHADE}" fill="${t.sleeve}" opacity="0.55"/>` : ''}`;
+  const S = rotAbout([SHOULDER[0] + hip[0] - HIP[0], SHOULDER[1] + hip[1] - HIP[1]], hip, lean);
+  return {
+    body: `<g transform="${tf}">${h.face.replace(/^/, '')}${shirt}</g>`,
+    ear: `<g transform="${tf}">${h.ear}</g>`,
+    nose: `<g transform="${tf}">${h.nose}</g>`,
+    hem: `<g transform="${tf}"><path d="${SHIRT_HEM}" fill="${p.shirt}"/></g>`,
+    S,
+  };
+}
+
+/** Walking or running person in profile (style A or B), as depth layers. */
+function sideFigure(id, { style, motion, phase, pxPerCm }) {
+  const p = PEOPLE[id], t = TONES[id];
+  const g = gait(motion, phase);
+  const legs = g.legs.map((l) => legJoints(HIP, l.thigh, l.knee));
+  const lift = -Math.max(...legs.map(shoeBottom));
+  const up = upperBody(id, HIP, g.lean, pxPerCm, style);
+  const arms = g.arms.map((a) => {
+    const ua = a.sh + g.lean, E = along(up.S, ua, UPPER_ARM), W = along(E, ua + a.el, FOREARM);
+    return [up.S, E, W];
+  });
+  const near = limbColors(p, t, false), far = limbColors(p, t, true);
+  const shift = (svg) => `<g transform="translate(0 ${n2(lift)})">${svg}</g>`;
+  return {
+    defs: '',
+    layers: [
+      { dm: 0.12, svg: shift(`${arm(...arms[1], far, style)}${leg(legs[1], far, style)}`) },
+      { dm: 0, svg: shift(`<ellipse cx="0" cy="-89" rx="11.4" ry="6.5" fill="${p.jeans}"/>${up.body}`) },
+      { dm: -0.04, svg: shift(up.ear) },
+      { dm: 0.035, svg: shift(up.nose) },
+      { dm: -0.12, svg: shift(`${leg(legs[0], near, style)}${up.hem}${arm(...arms[0], near, style)}`) },
+    ],
+  };
+}
+
+// ---------- C: three-quarter ----------
+function threeQuarterFigure(id, { motion, phase, pxPerCm, uid }) {
+  const p = PEOPLE[id], t = TONES[id];
+  const g = gait(motion, phase);
+  const lean = g.lean * 0.6;
+  const k = 0.62; // stride foreshortening
+  const foreshorten = (L, dx) => {
+    const fx = (q) => [dx + (q[0] - L.H[0]) * k, q[1]];
+    return { ...L, H: fx(L.H), K: fx(L.K), A: fx(L.A), shin: Math.atan2((L.A[0] - L.K[0]) * k, L.A[1] - L.K[1]) / D2R, rot: L.rot * 0.7 };
+  };
+  const raw = g.legs.map((l) => legJoints(HIP, l.thigh, l.knee));
+  const lift = -Math.max(...raw.map(shoeBottom));
+  const legs = [foreshorten(raw[0], -5.5), foreshorten(raw[1], 6)];
+  const tf = `rotate(${n2(lean)} 0 -90)`;
+  const shoulders = [rotAbout([-14.2, -138.5], HIP, lean), rotAbout([15.4, -138.5], HIP, lean)];
+  const arms = g.arms.map((a, i) => {
+    const ua = a.sh * k + lean, E = along(shoulders[i], ua, UPPER_ARM), W = along(E, ua + a.el * (motion === 'run' ? 0.85 : 1), FOREARM);
+    return [shoulders[i], E, W];
+  });
+  const near = limbColors(p, t, false), far = limbColors(p, t, true);
+  const head = (svg) => `<g transform="${HEAD_TRANSFORM}">${svg}</g>`;
+  const eye3 = (x, sx) => `<g transform="translate(${x} 0) scale(${sx} 1) translate(${-x} 0)">${drawEye(x, pxPerCm * sx)}</g>`;
+  const noseD = 'M4.2,-165.2 L8.3,-158.7 Q6.4,-157.7 4.6,-158.1 Z';
+  const shift = (svg) => `<g transform="translate(0 ${n2(lift)})">${svg}</g>`;
+  return {
+    defs: '',
+    layers: [
+      { dm: 0.07, svg: shift(`<g transform="${tf}">${arm(...arms[1], far, 'B')}</g>${leg(legs[1], far, 'B')}`) },
+      { dm: 0.08, svg: shift(`<g transform="${tf}">${head(`<path d="M18.3 37H18.5a4.5 4.5 0 0 1-.5-8.97V27H18.3Z" fill="${p.skin}"/>${stroke('M17.6 30.2q-1.9 2.3.1 4.9', t.earFold, 0.7)}`)}</g>`) },
+      { dm: 0, svg: shift(`<ellipse cx="0" cy="-89" rx="13" ry="6.5" fill="${p.jeans}"/><g transform="${tf}">
+        ${head(`<path d="${NECK}" fill="${p.skin}" transform="translate(-1 0)"/><path d="${FACE}" fill="${t.face}"/>`)}
+        <g transform="translate(1.2 0) scale(0.84 1)"><path d="${SHIRT}" fill="${p.shirt}"/></g>
+        <path d="M-15.4,-136 Q-16.2,-110 -15,-86 L-11.6,-86 Q-13,-112 -12.6,-139 Z" fill="${t.sleeve}" opacity="0.5"/>
+        ${head(`<g transform="translate(2 2)">${HAIR[p.style](p.hair, t.hairHighlight)}</g>`)}
+        ${eye3(-2.4, 0.95)}${eye3(6.4, 0.62)}
+        ${stroke('M0.6,-155.7 Q3.6,-153.3 6.6,-155.4', t.mouth, 1.3)}</g>`) },
+      { dm: -0.03, svg: shift(`<g transform="${tf}"><path d="${noseD}" fill="${t.nose}"/><path d="M4.2,-165.2 L4.6,-158.1 Q5.4,-157.9 6.2,-158 Z" fill="${t.noseShade}" opacity="0.7"/></g>`) },
+      { dm: -0.07, svg: shift(`${leg(legs[0], near, 'B')}<g transform="${tf}"><g transform="translate(1.2 0) scale(0.84 1)"><path d="M-17.5,-101 L-17.7,-90 Q-17.7,-85 -13.6,-85 L13.6,-85 Q17.7,-85 17.7,-90 L17.5,-101Z" fill="${p.shirt}"/></g>${arm(...arms[0], near, 'B')}</g>`) },
+    ],
+  };
+}
+
+// ---------- driving ----------
+/** Seated person: hip, lean, feet and hands are given; legs and arms by IK. */
+function seated(id, { hip, lean, feet, hands, pxPerCm, style = 'B', legs = true }) {
+  const p = PEOPLE[id], t = TONES[id];
+  const up = upperBody(id, hip, lean, pxPerCm, style);
+  const near = limbColors(p, t, false), far = limbColors(p, t, true);
+  const armJ = (h) => { const E = ik(up.S, h, UPPER_ARM, FOREARM + 3, 1); return [up.S, E, h]; };
+  const legJ = (f) => legFromIk(hip, f);
+  return {
+    far: `${arm(...armJ(hands[1]), far, style)}${legs ? leg({ ...legJ(feet[1]), rot: 0 }, far, style) : ''}`,
+    body: `<ellipse cx="${n2(hip[0])}" cy="${n2(hip[1] + 1)}" rx="11.4" ry="6.5" fill="${p.jeans}"/>${up.body}`,
+    ear: up.ear, nose: up.nose,
+    near: `${legs ? leg({ ...legJ(feet[0]), rot: 0 }, near, style) : ''}${up.hem}${arm(...armJ(hands[0]), near, style)}`,
+  };
+}
+function carFigure(id, { pxPerCm, phase }) {
+  const p = PEOPLE[id];
+  const c = p.car, dark = shade(c, 0.72), glass = '#9fb6c6';
+  const hip = [-22, -48];
+  const s = seated(id, { hip, lean: -14, feet: [[60, -24], [56, -24]], hands: [[44, -96], [40, -98]], pxPerCm, legs: false });
+  const wheel = (x) => `<circle cx="${x}" cy="-31" r="31" fill="#26262b"/><circle cx="${x}" cy="-31" r="18" fill="#c7ccd2"/><circle cx="${x}" cy="-31" r="6" fill="#8c939b"/>
+    ${[0, 72, 144, 216, 288].map((a) => { const r = (a + phase * 360) * D2R; return `<line x1="${x}" y1="-31" x2="${n2(x + Math.cos(r) * 15)}" y2="${n2(-31 + Math.sin(r) * 15)}" stroke="#8c939b" stroke-width="2.6"/>`; }).join('')}`;
+  const WIN = 'M-136,-101 Q-118,-131 -90,-134 L28,-134 Q46,-133 60,-118 L76,-101 Z';
+  const BODY = 'M-198,-42 L-201,-82 Q-199,-97 -184,-99 L-148,-102 Q-128,-140 -93,-143 L33,-143 Q54,-142 70,-125 L98,-100 L178,-92 Q199,-88 202,-70 L202,-46 Q200,-37 190,-37 L159,-37 A34,34 0 0 0 91,-37 L-94,-37 A34,34 0 0 0 -162,-37 L-188,-37 Q-198,-37 -198,-42 Z';
+  return {
+    defs: '',
+    layers: [
+      { dm: 0.5, svg: `<path d="${WIN}" fill="#56606a"/><path d="M-40,-136 L-30,-101" stroke="#3e464e" stroke-width="8"/>` },
+      { dm: 0, svg: `<g transform="translate(0 0)">${s.far}${s.body}${s.near}</g><ellipse cx="44" cy="-100" rx="2.2" ry="12" fill="none" stroke="#2d2d33" stroke-width="2.4" transform="rotate(-20 44 -100)"/>` },
+      { dm: -0.04, svg: s.ear },
+      { dm: 0.035, svg: s.nose },
+      { dm: -0.6, svg: `<path d="${BODY} ${WIN}" fill-rule="evenodd" fill="${c}"/>
+        <path d="${WIN}" fill="${glass}" opacity="0.28"/><path d="M-138,-110 Q-110,-128 -60,-131" stroke="#fff" stroke-width="2" opacity="0.35" fill="none"/>
+        <rect x="-33" y="-136" width="8" height="36" fill="${dark}"/>
+        <path d="M-190,-62 H196" stroke="${dark}" stroke-width="1.2" opacity="0.6"/><path d="M-30,-98 V-40 M98,-100 L96,-40" stroke="${dark}" stroke-width="1.2" opacity="0.7"/>
+        <rect x="-12" y="-88" width="14" height="3" rx="1.5" fill="${dark}"/><rect x="104" y="-88" width="14" height="3" rx="1.5" fill="${dark}"/>
+        <path d="M190,-82 Q199,-80 200,-72 L194,-72 Q192,-78 186,-80 Z" fill="#f6e7b0"/><rect x="-201" y="-82" width="5" height="10" rx="1.5" fill="#c2252c"/>
+        ${wheel(-128)}${wheel(125)}` },
+    ],
+  };
+}
+function bikeFigure(id, { pxPerCm, phase }) {
+  const p = PEOPLE[id], t = TONES[id];
+  const frame = '#2f6f8f', tyre = '#26262b';
+  const R = 34, rear = [-52, -R], front = [54, -R], bb = [-2, -29], seat = [-16, -90], head = [38, -88];
+  const crank = (a) => [bb[0] + Math.cos(a) * 17, bb[1] + Math.sin(a) * 17];
+  const a0 = phase * 2 * Math.PI;
+  const pedals = [crank(a0), crank(a0 + Math.PI)];
+  const hip = [-18, -96];
+  const s = seated(id, { hip, lean: 26, feet: pedals.map((q) => [q[0] + 2, q[1] - 6]), hands: [[50, -99], [48, -100]], pxPerCm });
+  const wheel = (c) => `<circle cx="${c[0]}" cy="${c[1]}" r="${R - 1.6}" fill="none" stroke="${tyre}" stroke-width="3.4"/>
+    ${Array.from({ length: 8 }, (_, i) => { const r = (i * 22.5 + phase * 360) * D2R; return `<line x1="${n2(c[0] - Math.cos(r) * 31)}" y1="${n2(c[1] - Math.sin(r) * 31)}" x2="${n2(c[0] + Math.cos(r) * 31)}" y2="${n2(c[1] + Math.sin(r) * 31)}" stroke="#9aa1a8" stroke-width="0.5"/>`; }).join('')}
+    <circle cx="${c[0]}" cy="${c[1]}" r="2.4" fill="#9aa1a8"/>`;
+  const tube = (a, b, w = 3.2) => poly([a, b], frame, w);
+  const crankArm = (q, col) => poly([bb, q], col, 2.6) + `<rect x="${n2(q[0] - 4)}" y="${n2(q[1] - 1)}" width="8" height="2.4" rx="1" fill="#333"/>`;
+  return {
+    defs: '',
+    layers: [
+      { dm: 0.12, svg: `${s.far}${crankArm(pedals[1], '#555')}` },
+      { dm: 0.0, svg: `${wheel(rear)}${wheel(front)}${tube(rear, bb)}${tube(rear, [-14, -84])}${tube(bb, [-15, -86])}${tube([-14, -82], head)}${tube(bb, [39, -80])}${tube(head, front, 2.8)}
+        ${tube([-15, -86], seat, 2.4)}<path d="M-26,-92 Q-16,-95 -6,-92 L-8,-89 Q-17,-90 -26,-90 Z" fill="#2b2b30"/>
+        ${tube(head, [42, -98], 2.6)}${poly([[42, -98], [52, -99], [54, -94]], '#333', 2.4)}
+        <circle cx="${bb[0]}" cy="${bb[1]}" r="6" fill="none" stroke="#555" stroke-width="1.6"/>${s.body}` },
+      { dm: -0.04, svg: s.ear },
+      { dm: 0.035, svg: s.nose },
+      { dm: -0.12, svg: `${s.near}${crankArm(pedals[0], '#333')}` },
+    ],
+  };
+}
+function scooterFigure(id, { pxPerCm, phase }) {
+  const p = PEOPLE[id], t = TONES[id];
+  const up = upperBody(id, [2, -95], 5, pxPerCm, 'B');
+  const near = limbColors(p, t, false), far = limbColors(p, t, true);
+  const legN = legFromIk([2, -95], [12, -19.6]), legF = legFromIk([2, -95], [-14, -19.6]);
+  const armJ = (h) => [up.S, ik(up.S, h, UPPER_ARM, FOREARM + 3, 1), h];
+  const deck = '#33363b', stem = '#8a9099';
+  const w = (x) => `<circle cx="${x}" cy="-9.5" r="9.5" fill="#26262b"/><circle cx="${x}" cy="-9.5" r="4" fill="#9aa1a8"/>`;
+  return {
+    defs: '',
+    layers: [
+      { dm: 0.12, svg: `${arm(...armJ([27, -104]), far, 'B')}${leg(legF, far, 'B')}` },
+      { dm: 0, svg: `${w(-38)}${w(40)}<rect x="-44" y="-15" width="80" height="4.5" rx="2" fill="${deck}"/>${poly([[34, -13], [40, -9.5]], deck, 3)}
+        ${poly([[36, -13], [29, -108]], stem, 3.4)}${poly([[24, -109], [33, -108]], '#333', 3)}
+        <ellipse cx="2" cy="-94" rx="11.4" ry="6.5" fill="${p.jeans}"/>${up.body}` },
+      { dm: -0.04, svg: up.ear },
+      { dm: 0.035, svg: up.nose },
+      { dm: -0.12, svg: `${leg(legN, near, 'B')}${up.hem}${arm(...armJ([30, -106]), near, 'B')}` },
+    ],
+  };
+}
+
+/** Any figure by kind, as { defs, layers }. */
+function build(item, pxPerCm, uid) {
+  const o = { ...item, pxPerCm, uid };
+  switch (item.kind) {
+    case 'front': return frontFigure(item.id, pxPerCm, uid);
+    case 'side': return item.style === 'C' ? threeQuarterFigure(item.id, o) : sideFigure(item.id, o);
+    case 'car': return carFigure(item.id, o);
+    case 'bike': return bikeFigure(item.id, o);
+    case 'scooter': return scooterFigure(item.id, o);
+  }
+}
+
+// =====================================================================================
+// Camera model (as src/model: full frame, thin lens) and the frame renderer (as sim.ts)
+// =====================================================================================
+const SIGMA_PER_DISC = 0.5, SIGMA_PER_SMEAR = 0.35, MAX_BLUR_PX = 60;
+const SENSOR_W = 36, SENSOR_H = 24, CAMERA_HEIGHT_M = 1.65;
+const SPEED = { walk: 1.4, run: 4, drive: 14 };
+let UID = 0;
+
+/**
+ * One frame. cam: { f mm, N, focusM (null = on the subject), shutter s, sharp }.
+ * items: [{ kind, id, …, distM, speed, dir (1 right, −1 left), xFrac }]. Camera at eye height on a tripod.
+ */
+function frameSvg(W, H, cam, items, extraClass = '') {
+  const f = cam.f;
+  const perMAt = (d) => (H * f) / (d * 1000 - f) * 1000 / SENSOR_H;
+  const discPx = (d, s) => ((f * f) / (cam.N * (s * 1000 - f))) * (Math.abs(d - s) / d) / SENSOR_W * W;
+  const sigmaAt = (d, s) => (cam.sharp ? 0 : Math.min(MAX_BLUR_PX, discPx(d, s) * SIGMA_PER_DISC));
+  const movePx = (speed, d) => (cam.sharp ? 0 : Math.min(MAX_BLUR_PX, ((speed * cam.shutter * 1000 * f) / Math.max(d * 1000 - f, f)) / SENSOR_W * W * SIGMA_PER_SMEAR));
+  const uid = `f${UID++}`;
+  const stats = [];
+  // Backdrop: sky and ground meet at the horizon (camera at eye height → middle of the frame). Defocused like infinity.
+  const focus0 = cam.focusM ?? items[0].distM;
+  const bgSigma = cam.sharp ? 0 : Math.min(MAX_BLUR_PX, ((f * f) / (cam.N * (focus0 * 1000 - f))) / SENSOR_W * W * SIGMA_PER_DISC);
+  let defs = bgSigma > 0.05 ? `<filter id="${uid}-bg" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${n2(bgSigma)}"/></filter>` : '';
+  let body = `<g ${bgSigma > 0.05 ? `filter="url(#${uid}-bg)"` : ''}><rect x="-20" y="-20" width="${W + 40}" height="${H / 2 + 20}" fill="#dfe8ee"/>
+    <rect x="-20" y="${H / 2}" width="${W + 40}" height="${H / 2 + 20}" fill="#c3cdb2"/><rect x="-20" y="${H / 2}" width="${W + 40}" height="${n2(H * 0.012 + 0.5)}" fill="#aab79a"/></g>`;
+  items.forEach((it, k) => {
+    const perM = it.perM ?? perMAt(it.distM);
+    const groundY = it.groundY ?? H / 2 + CAMERA_HEIGHT_M * perM;
+    const cx = it.cx ?? W * it.xFrac;
+    const s = cam.focusM ?? it.distM;
+    const fig = build(it, (perM / 100) * (cam.detailBoost ?? 1), `${uid}-${k}`);
+    const move = movePx(it.speed ?? 0, it.distM);
+    const sig = {};
+    defs += fig.defs;
+    const tf = `translate(${n2(cx)} ${n2(groundY)}) scale(${n2((it.dir ?? 1) * perM / 100)} ${n2(perM / 100)})`;
+    const layers = fig.layers.map((L, i) => {
+      const sg = sigmaAt(it.distM + L.dm, s);
+      sig[L.dm] = sg;
+      const sx = Math.min(MAX_BLUR_PX, Math.hypot(sg, move));
+      const inner = `<g transform="${tf}">${L.svg}</g>`;
+      if (sx < 0.05 && sg < 0.05) return inner;
+      // Like sim.ts: pixel-unit filter region covering the whole frame, so blur never clips.
+      defs += `<filter id="${uid}-${k}-${i}" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="${n2(sx)} ${n2(sg)}"/></filter>`;
+      // A transparent full-frame rect: without it Chromium paints a dark speck at (0,0) when the layer lies entirely outside the frame.
+      return `<g filter="url(#${uid}-${k}-${i})"><rect width="${W}" height="${H}" fill-opacity="0"/>${inner}</g>`;
+    }).join('');
+    body += `<g class="person-${it.id}">${layers}</g>`;
+    stats.push({ move, sig });
+  });
+  const svg = `<svg class="fig ${extraClass}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><defs>${defs}</defs>${body}</svg>`;
+  return { svg, stats };
+}
+const shutterLabel = (s) => (s >= 1 ? `${s} s` : `1/${Math.round(1 / s)} s`);
+
+// =====================================================================================
+// Page sections
+// =====================================================================================
+const $ = (id) => document.getElementById(id);
+const narrow = matchMedia('(max-width: 520px)').matches;
+
+// ---------- lineup ----------
+function lineupFig(item, cap, Wd, H, ppc, extra = '') {
+  const uid = `l${UID++}`;
+  const fig = build(item, ppc, uid);
+  const gy = H - 14;
+  const tf = `translate(${Wd / 2} ${gy}) scale(${n2((item.dir ?? 1) * ppc)} ${n2(ppc)})`;
+  return `<figure><svg class="fig" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}"><defs>${fig.defs}</defs>
+    <rect x="0" y="${gy}" width="${Wd}" height="14" fill="#c3cdb2"/><g class="person-${item.id}" transform="${tf}">${fig.layers.map((l) => l.svg).join('')}</g></svg>
+    <figcaption>${cap} ${extra}</figcaption></figure>`;
+}
+function renderLineup() {
+  const H = narrow ? 230 : 280, ppc = (H - 40) / 180;
+  ['person1', 'person2'].forEach((id, n) => {
+    const cells = [lineupFig({ kind: 'front', id }, `Person ${n + 1}`, Math.round(H * 0.42), H, ppc, '<span class="tag">today</span>')];
+    for (const style of ['A', 'B', 'C']) {
+      cells.push(lineupFig({ kind: 'side', id, style, motion: 'walk', phase: KEY.walk, dir: 1 }, `${style} walks →`, Math.round(H * 0.5), H, ppc));
+      cells.push(lineupFig({ kind: 'side', id, style, motion: 'run', phase: KEY.run, dir: -1 }, `${style} runs ←`, Math.round(H * 0.64), H, ppc));
+    }
+    $(`lineup${n + 1}`).innerHTML = cells.join('');
+  });
+  // Heads close up (eye detail on): front, profile (A/B), three-quarter (C).
+  const Hh = narrow ? 150 : 180, ppcH = Hh / 34;
+  const headFig = (item, cap) => {
+    const uid = `h${UID++}`;
+    const fig = build(item, ppcH, uid);
+    const Wd = Math.round(Hh * 0.9);
+    const tf = `translate(${Wd / 2} ${n2(Hh / 2 + 160 * ppcH)}) scale(${n2((item.dir ?? 1) * ppcH)} ${n2(ppcH)})`;
+    return `<figure><svg class="fig" width="${Wd}" height="${Hh}" viewBox="0 0 ${Wd} ${Hh}"><defs>${fig.defs}</defs><g class="person-${item.id}" transform="${tf}">${fig.layers.map((l) => l.svg).join('')}</g></svg><figcaption>${cap}</figcaption></figure>`;
+  };
+  $('heads').innerHTML = ['person1', 'person2'].map((id, n) =>
+    headFig({ kind: 'front', id }, `P${n + 1} front`) +
+    headFig({ kind: 'side', id, style: 'B', motion: 'walk', phase: 0.75, dir: 1 }, `P${n + 1} profile (A/B)`) +
+    headFig({ kind: 'side', id, style: 'C', motion: 'walk', phase: 0.75, dir: 1 }, `P${n + 1} three-quarter (C)`)).join('');
+}
+
+// ---------- contact sheet ----------
+const FRAMINGS = {
+  big: { f: 35, d: 5, label: 'big · 35 mm at 5 m (whole person, camera at eye height)' },
+  close: { f: 85, d: 5, focusFrac: 0.8, label: 'close · 85 mm at 5 m (aimed at the eyes like the app: legs leave the frame)' },
+  small: { f: 35, d: 15, label: 'small · 35 mm at 15 m' },
+};
+const COLS = [
+  { name: 'sharp', cam: { sharp: true } },
+  { name: 'depth f/1.4', cam: { N: 1.4, focusFrac: 0.3, shutter: 1 / 4000 } },
+  { name: '1/8 s', cam: { N: 8, shutter: 1 / 8 } },
+  { name: '1/30 s', cam: { N: 8, shutter: 1 / 30 } },
+  { name: '1/125 s', cam: { N: 8, shutter: 1 / 125 } },
+  { name: '1/1000 s', cam: { N: 8, shutter: 1 / 1000 } },
+];
+// Six frames per row fit on a desktop; phones scroll the row sideways.
+const SW = narrow ? 186 : Math.max(186, Math.min(240, Math.floor((Math.min(1320, document.querySelector('main').clientWidth) - 60) / 6))), SH = Math.round((SW * 2) / 3);
+function sheetFrame(cam, items, name, sigText) {
+  const { svg, stats } = frameSvg(SW, SH, cam, items);
+  return `<figure class="frame">${svg}<figcaption><span>${name}</span><span class="sig">${sigText(stats)}</span></figcaption></figure>`;
+}
+const camFor = (fr, col) => ({ f: fr.f, N: col.cam.N ?? 8, shutter: col.cam.shutter ?? 0, sharp: col.cam.sharp, focusM: col.cam.focusFrac ? fr.d * (fr.focusFrac ?? col.cam.focusFrac) : null });
+const fmt = (v) => (v < 0.05 ? '0' : v.toFixed(1));
+/** Defocus σ of the farthest layer · the body · the nearest layer. */
+const limbSig = (sig) => { const k = Object.keys(sig).map(Number); return `${fmt(sig[Math.max(...k)])}·${fmt(sig[0])}·${fmt(sig[Math.min(...k)])}`; };
+function renderSheet() {
+  const variants = [
+    { key: 'A', name: 'A · profile, simple limbs' },
+    { key: 'B', name: 'B · profile, shaped limbs' },
+    { key: 'C', name: 'C · three-quarter' },
+  ];
+  const rows = [];
+  for (const v of variants) {
+    for (const [fk, fr] of Object.entries(FRAMINGS)) {
+      const items = [
+        { kind: 'side', id: 'person1', style: v.key, motion: 'walk', phase: KEY.walk, dir: 1, distM: fr.d, speed: SPEED.walk, xFrac: { big: 0.3, close: 0.22, small: 0.42 }[fk] },
+        { kind: 'side', id: 'person2', style: v.key, motion: 'run', phase: KEY.run, dir: -1, distM: fr.d, speed: SPEED.run, xFrac: { big: 0.7, close: 0.78, small: 0.58 }[fk] },
+      ];
+      const frames = COLS.map((col) => sheetFrame(camFor(fr, col), items, col.name, (st) =>
+        col.cam.focusFrac ? limbSig(st[0].sig) : `${fmt(st[0].move)} · ${fmt(st[1].move)}`)).join('');
+      rows.push(`<div class="sheet-row"><header><h3>${v.name}</h3><span class="settings">${fr.label} · depth: focus at ${n2(fr.d * (fr.focusFrac ?? 0.3))} m</span></header><div class="frames">${frames}</div></div>`);
+    }
+  }
+  $('sheet').innerHTML = rows.join('');
+}
+
+// ---------- depth split close-ups ----------
+function renderDepth() {
+  const W = narrow ? 170 : 210, H = Math.round(W * 0.95), d = 1;
+  const cam = (focusM) => ({ f: 85, N: 1.4, shutter: 0, focusM, detailBoost: 1 });
+  const head = (kind, style, focusDm, label) => {
+    const items = [{ kind, id: 'person1', style, motion: 'walk', phase: 0.75, dir: 1, distM: d, speed: 0, xFrac: kind === 'front' ? 0.5 : 0.4 }];
+    const { svg, stats } = frameSvg(W, H, cam(d + focusDm), items);
+    const s = stats[0].sig;
+    const nums = kind === 'front' ? `${fmt(s[0.09])}·${fmt(s[0])}·${fmt(s[-0.03])}` : `${fmt(s[-0.04])}·${fmt(s[0])}·${fmt(s[0.035])}`;
+    return `<figure class="frame">${svg}<figcaption><span>${label}</span><span class="sig">${nums}</span></figcaption></figure>`;
+  };
+  $('depth').innerHTML =
+    head('front', null, -0.03, 'front · focus nose') + head('front', null, 0.09, 'front · focus ears') +
+    head('side', 'B', 0.035, 'profile · focus nose') + head('side', 'B', -0.04, 'profile · focus ear');
+}
+
+// ---------- gait strip ----------
+function renderCycle() {
+  const rows = [];
+  for (const motion of ['walk', 'run']) {
+    const frames = Array.from({ length: 8 }, (_, i) => {
+      const phase = i / 8;
+      const items = [{ kind: 'side', id: motion === 'walk' ? 'person1' : 'person2', style: 'B', motion, phase, dir: 1, distM: 4, speed: SPEED[motion], xFrac: 0.5 }];
+      const W = narrow ? 120 : 132, H = Math.round(W * 1.15);
+      const { svg } = frameSvg(W, H, { f: 35, N: 8, shutter: 1 / 1000 }, items.map((it) => ({ ...it, perM: H / 2.1, groundY: H - 8 })));
+      return `<figure class="frame">${svg}<figcaption><span>phase ${i}/8${Math.abs(phase - KEY[motion]) < 0.07 ? ' <span class="tag">≈ key</span>' : ''}</span></figcaption></figure>`;
+    }).join('');
+    rows.push(`<div class="sheet-row"><header><h3>${motion === 'walk' ? 'Walking' : 'Running'}</h3></header><div class="frames">${frames}</div></div>`);
+  }
+  $('cycle').innerHTML = rows.join('');
+}
+
+// ---------- driving ----------
+const DRIVE = [
+  { key: 'car', name: 'A · car outline, driver visible', item: { kind: 'car' } },
+  { key: 'bike', name: 'B · bicycle', item: { kind: 'bike' } },
+  { key: 'runpose', name: 'C · just the running pose', item: { kind: 'side', style: 'B', motion: 'run', phase: KEY.run } },
+  { key: 'scooter', name: 'D · e-scooter', item: { kind: 'scooter' } },
+];
+function driveItem(key, id, dir, distM, xFrac, phase) {
+  const base = DRIVE.find((d) => d.key === key).item;
+  return { ...base, id, dir, distM, speed: SPEED.drive, xFrac, phase: phase ?? base.phase ?? 0.1 };
+}
+function renderDrive() {
+  const fr = [
+    { f: 35, d: 8, id: 'person1', dir: 1, label: 'person 1 → · 35 mm at 8 m' },
+    { f: 35, d: 25, id: 'person2', dir: -1, label: 'person 2 ← · 35 mm at 25 m' },
+  ];
+  const rows = [];
+  for (const dv_ of DRIVE) {
+    for (const r of fr) {
+      const items = [driveItem(dv_.key, r.id, r.dir, r.d, 0.5)];
+      const frames = COLS.map((col) => sheetFrame(camFor(r, col), items, col.name, (st) =>
+        col.cam.focusFrac ? `defocus ${fmt(st[0].sig[0])}` : `smear ${fmt(st[0].move)}`)).join('');
+      rows.push(`<div class="sheet-row"><header><h3>${dv_.name}</h3><span class="settings">${r.label}</span></header><div class="frames">${frames}</div></div>`);
+    }
+  }
+  $('drive').innerHTML = rows.join('');
+}
+
+// ---------- interactive ----------
+const SHUTTERS = [1 / 2000, 1 / 1000, 1 / 500, 1 / 250, 1 / 125, 1 / 60, 1 / 30, 1 / 15, 1 / 8, 1 / 4, 1 / 2];
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const st = { dir: 1, playing: false, t0: 0, phase: null, x: null };
+function tryState() {
+  return {
+    variant: $('t-var').value, motion: $('t-mot').value, id: $('t-per').value, framing: $('t-frm').value,
+    shutter: SHUTTERS[+$('t-sh').value], N: +$('t-n').value, miss: +$('t-bl').value / 100,
+  };
+}
+function renderTry(now) {
+  const s = tryState();
+  const W = 720, H = 480;
+  const driving = ['car', 'bike', 'scooter', 'runpose'].includes(s.motion);
+  const fr = driving
+    ? { big: { f: 35, d: 8 }, close: { f: 85, d: 8 }, small: { f: 35, d: 25 } }[s.framing]
+    : { big: { f: 35, d: 5 }, close: { f: 85, d: 5 }, small: { f: 35, d: 15 } }[s.framing];
+  const kindMotion = { walk: ['walk', 1.1], run: ['run', 0.7], car: ['car', 0.35], bike: ['bike', 0.9], scooter: ['scooter', 0.6], runpose: ['run', 0.7] }[s.motion];
+  const speed = driving ? SPEED.drive : SPEED[s.motion];
+  // Animation: the gait phase, and the person crossing the frame (driving at a quarter of real speed).
+  let phase, xFrac = 0.5;
+  if (st.playing) {
+    const tSec = (now - st.t0) / 1000;
+    const slow = driving ? 0.25 : 1;
+    phase = (tSec * slow / kindMotion[1]) % 1;
+    const frameWm = (SENSOR_W * (fr.d * 1000 - fr.f)) / fr.f / 1000;
+    const span = frameWm + (driving && s.motion === 'car' ? 5 : 1.6);
+    const pos = ((tSec * speed * slow) % span) - span / 2;
+    xFrac = 0.5 + (st.dir * pos) / frameWm;
+  } else {
+    phase = s.motion === 'walk' ? KEY.walk : (s.motion === 'run' || s.motion === 'runpose') ? KEY.run : 0.1;
+  }
+  let item;
+  if (s.motion === 'walk' || s.motion === 'run' || s.motion === 'runpose') item = { kind: 'side', style: s.variant, motion: kindMotion[0], phase };
+  else item = { kind: s.motion, phase };
+  Object.assign(item, { id: s.id, dir: st.dir, distM: fr.d, speed, xFrac });
+  const focusM = fr.d * (1 - 0.7 * s.miss);
+  const { svg, stats } = frameSvg(W, H, { f: fr.f, N: s.N, shutter: s.shutter, focusM }, [item]);
+  $('try').innerHTML = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  $('t-sh-out').textContent = shutterLabel(s.shutter);
+  $('t-bl-out').textContent = s.miss ? `focus at ${focusM.toFixed(1)} m` : 'on the person';
+  const sg = stats[0].sig;
+  const depthTxt = Object.keys(sg).map(Number).sort((a, b) => b - a).map((k) => `${k > 0 ? '+' : ''}${Math.round(k * 100)} cm: ${fmt(sg[k])}`).join(' · ');
+  $('try-read').textContent = `${fr.f} mm at ${fr.d} m · ${speed} m/s · σ smear ${fmt(stats[0].move)} px · σ defocus by depth (${depthTxt}) — px at 720 px width`;
+  if (st.playing) requestAnimationFrame(renderTry);
+}
+function setPlaying(on) {
+  st.playing = on;
+  $('t-play').textContent = on ? 'Pause' : 'Play';
+  $('t-play').setAttribute('aria-pressed', String(on));
+  if (on) { st.t0 = performance.now(); requestAnimationFrame(renderTry); } else renderTry(performance.now());
+}
+function setDir(d) {
+  st.dir = d;
+  $('t-right').setAttribute('aria-pressed', String(d === 1));
+  $('t-left').setAttribute('aria-pressed', String(d === -1));
+  if (!st.playing) renderTry(performance.now());
+}
+for (const id of ['t-var', 't-mot', 't-per', 't-frm', 't-sh', 't-n', 't-bl']) $(id).addEventListener('input', () => { if (!st.playing) renderTry(performance.now()); });
+$('t-right').addEventListener('click', () => setDir(1));
+$('t-left').addEventListener('click', () => setDir(-1));
+$('t-play').addEventListener('click', () => setPlaying(!st.playing));
+reduceMotion.addEventListener?.('change', (e) => { if (e.matches && st.playing) setPlaying(false); });
+
+renderLineup();
+renderSheet();
+renderDepth();
+renderCycle();
+renderDrive();
+renderTry(performance.now());
+</script>
+</html>

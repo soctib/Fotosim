@@ -12,16 +12,20 @@ import type { Derived, DerivedElement, Layer } from '../../model/derive';
 import type { LayerTone } from '../../model/dynamicRange';
 import { formatAperture, formatShutter } from '../../model/stops';
 import { formatNumber } from '../distance';
-import type { ElementId } from '../../model/types';
+import type { ElementId, Motion } from '../../model/types';
 import { focusOn, setAutofocus, setInfo } from '../../state/actions';
 import { FACE_DEPTH_M } from '../face';
 import { mountLightStepper } from '../lightStepper';
 import type { Store } from '../../state/store';
-import { figure } from './figurine';
+import { figure, figureArms } from './figurine';
 import { projection } from './projection';
 import { sceneryFor, type Scenery } from './scenery';
+import { eyesSharp, smiles, type Smile } from './smile';
+import { exposureSamples, idleDelayMs, idleMaxMsFrom, poseAt, waveCandidate, waveEndMs, waveVisible, WAVE_VARIANTS, type Pose, type Wave } from './wave';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
+type PersonId = Exclude<ElementId, 'background'>;
 
 /** CSS blur takes a Gaussian sigma; the blur disc diameter is roughly 2 sigma. */
 const SIGMA_PER_DISC = 0.5;
@@ -124,6 +128,11 @@ export function mountSim(root: HTMLElement, store: Store): void {
   let width = 0;
   let last: { d: Derived; scenery: Scenery } | null = null;
   let frameRequest = 0;
+  /** The person waving right now (the long-lens easter egg). */
+  let wave: (Wave & { id: PersonId }) | null = null;
+  /** Redraw just one person's layer (for the smile fade and the wave), set by each full draw. */
+  const repaint = new Map<PersonId, () => void>();
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // A slider can fire several updates per display frame; rebuilding and re-filtering the image for
   // each one only delays the frame. Draw the latest state once per frame instead.
@@ -194,12 +203,23 @@ export function mountSim(root: HTMLElement, store: Store): void {
         // Persons blur per part (nose, face, ears sit at different distances), so the light goes into
         // each part's filter too, ahead of the blur. Movement adds a sideways smear on top of the defocus.
         const move = moveSigma(el) / z;
-        svg.innerHTML = zoomed(
-          drawPerson(uncropped(el), W, H, z, toneLine(gain(el.exposureOffsetStops), el.tone), (dm) => {
-            const sigma = sigmaAt(el.distanceM + dm);
-            return `${Math.min(MAX_BLUR_PX, Math.hypot(sigma, move)).toFixed(2)} ${sigma.toFixed(2)}`;
-          }),
-        );
+        const id = el.id;
+        // Sharp eyes smile (the graph may have noticed first: animate whenever a fade runs).
+        smiles.update(id, eyesSharp(el), performance.now());
+        if (smiles.fading(id, performance.now())) animate();
+        const paint = () => {
+          const now = performance.now();
+          const waving =
+            wave?.id === id ? { now: poseAt(wave, now), samples: exposureSamples(wave, now, d.settings.shutterS * 1000) } : null;
+          svg.innerHTML = zoomed(
+            drawPerson(uncropped(el), W, H, z, toneLine(gain(el.exposureOffsetStops), el.tone), (dm) => {
+              const sigma = sigmaAt(el.distanceM + dm);
+              return `${Math.min(MAX_BLUR_PX, Math.hypot(sigma, move)).toFixed(2)} ${sigma.toFixed(2)}`;
+            }, waving, smiles.at(id, now)),
+          );
+        };
+        paint();
+        repaint.set(id, paint);
         svg.style.filter = '';
       }
     });
@@ -258,7 +278,64 @@ export function mountSim(root: HTMLElement, store: Store): void {
     caption.textContent = parts.join(' · ');
   }
 
-  store.subscribe((s, d) => schedule(d, sceneryFor(s.scene.lightPresetId)));
+  // ---------- animation: smile fades and the wave ----------
+  // Only the persons that move redraw, once per frame, plus one last frame after they stop.
+  let animRequest = 0;
+  let moving = new Set<PersonId>();
+  function animate(): void {
+    animRequest ||= requestAnimationFrame(tick);
+  }
+  function tick(): void {
+    animRequest = 0;
+    if (!last) return;
+    const now = performance.now();
+    const shutterMs = last.d.settings.shutterS * 1000;
+    if (wave && !waveVisible(wave, now, shutterMs)) {
+      wave = null;
+      restartIdle();
+    }
+    const busy = new Set<PersonId>();
+    for (const id of repaint.keys()) if (wave?.id === id || smiles.fading(id, now)) busy.add(id);
+    for (const id of new Set([...busy, ...moving])) repaint.get(id)?.();
+    moving = busy;
+    if (busy.size) animate();
+  }
+
+  // ---------- the wave ----------
+  // After a stretch of stillness (a fresh random time each time the timer restarts) the biggest
+  // qualifying person waves. Any pointer move, key or store change interrupts it and restarts the timer.
+  let motions: Record<PersonId, Motion> = { person1: 'still', person2: 'still' };
+  let onScreen = false;
+  let idleTimer = 0;
+  const idleMaxMs = idleMaxMsFrom(location.search);
+
+  function restartIdle(): void {
+    clearTimeout(idleTimer);
+    if (!wave) idleTimer = window.setTimeout(startWave, idleDelayMs(Math.random(), idleMaxMs));
+  }
+  function startWave(): void {
+    const d = last?.d;
+    const id = d && onScreen && !document.hidden && !reducedMotion.matches ? waveCandidate(d, motions) : null;
+    if (!id) return restartIdle();
+    wave = { id, variant: Math.floor(Math.random() * WAVE_VARIANTS.length), startMs: performance.now() };
+    animate();
+  }
+  function activity(): void {
+    const now = performance.now();
+    // The arm drops quickly; its smear in a long exposure fades out on its own.
+    if (wave && wave.cancelMs === undefined && now < waveEndMs(wave)) wave.cancelMs = now;
+    restartIdle();
+  }
+  for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel']) {
+    window.addEventListener(type, activity, { passive: true });
+  }
+  new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting)).observe(frame);
+
+  store.subscribe((s, d) => {
+    motions = Object.fromEntries(s.scene.elements.map((e) => [e.id, e.motion])) as Record<PersonId, Motion>;
+    schedule(d, sceneryFor(s.scene.lightPresetId));
+    activity();
+  });
   new ResizeObserver(() => {
     if (frame.clientWidth !== width && last) {
       width = frame.clientWidth;
@@ -386,6 +463,8 @@ function drawPerson(
   zoom: number,
   tone: ToneLine,
   stdDeviation: (dm: number) => string,
+  wave: { now: Pose | null; samples: { pose: Pose | null; weight: number }[] } | null = null,
+  smile: Smile | null = null,
 ): string {
   const { perM, groundY, cx } = projection(el, W, H);
   // sRGB like CSS brightness(), so the persons match the background layers.
@@ -397,12 +476,24 @@ function drawPerson(
        ${light}<feGaussianBlur stdDeviation="${stdDeviation(dm)}"/></filter>`;
   // The figure is drawn in centimetres with the origin at the feet (see figurine.ts). The transform
   // sits on an inner group so each filter works in pixel units.
-  const id = el.id as Exclude<ElementId, 'background'>;
-  const parts = figure(id, (perM / 100) * zoom);
+  const id = el.id as PersonId;
+  // Waving: the pose now, and in a long exposure the arm smeared over the time the shutter is open –
+  // weighted copies of the arms, added up (plus-lighter in an isolated group gives their average).
+  const smear = wave !== null && wave.samples.length > 1;
+  const parts = figure(id, (perM / 100) * zoom, wave?.now ?? null, smear, smile);
   const part = (name: string, body: string) =>
     `<g filter="url(#${el.id}-${name})"><g transform="translate(${cx} ${groundY}) scale(${perM / 100})">${body}</g></g>`;
+  const arms = smear
+    ? part(
+        'body',
+        `<g style="isolation:isolate">${wave.samples
+          .map(({ pose, weight }) => `<g opacity="${weight.toFixed(4)}" style="mix-blend-mode:plus-lighter">${figureArms(id, pose)}</g>`)
+          .join('')}</g>`,
+      )
+    : '';
   return `<defs>${filter('ears', FACE_DEPTH_M.ears)}${filter('body', 0)}${filter('nose', FACE_DEPTH_M.noseTip)}${parts.defs}</defs>
   <g class="person person-${el.id}">
+    ${arms}
     ${part('ears', parts.ears)}
     ${part('body', parts.body)}
     ${part('nose', parts.nose)}

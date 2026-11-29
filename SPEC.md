@@ -71,6 +71,24 @@ Body: t-shirt (shoulders ±19.6 cm, neckline), short sleeves, bare forearms and 
 The three depth groups are drawn without clip paths or masks (ears as their own paths, the nose fade as gradient
 fills) – those cost noticeably in WebKit at high digital zoom; colours are inline and pre-mixed, since blend modes do
 nothing inside a blurred group.
+**Smile** (`ui/sim/smile.ts`): a person whose eyes are sharp – defocus and movement blur combined within the circle
+of confusion, `hypot(relativeBlur, movementBlur) ≤ 1` – smiles; otherwise a flat neutral mouth. Each time someone
+comes into focus one of three smiles is picked at random: a gentle upturned line, a wider curve, the curve with
+closed happy eyes. It fades in and out over 200 ms (instant with
+`prefers-reduced-motion`), so dragging the focus across a face doesn't flicker; focus returning mid-fade keeps the
+smile. Every mouth is one curve (two corners, one control point), so they all morph into each other.
+The graph's profile heads show the same smile (no fade) once the head is ≥ 72 px wide. One smile state per page,
+shared by camera image and graph.
+**Wave** (easter egg, `ui/sim/wave.ts`, rendering only, no text or hint): with a long lens (`equivalentFocalMm` ≥ 200)
+the biggest person who stands, is visible, fills ≥ 0.3 of the frame height and has the eyes inside the depth of field
+(like the smile, but swaying in a slow exposure doesn't stop it) waves after a stretch of stillness: a fresh uniform roll between 4 s and 1000 s each time the timer restarts – on any
+pointer move, key, wheel or store change, and after each wave (`?waveMaxS=<s>` lowers the upper end, for testing). It
+picks one of three waves at random – both arms overhead, a forearm wave with head tilt, a shy hand-flap at the
+shoulder – and smiles while waving (their own smile, or the curve if they had none); raises the arm in 450 ms, waves for 2.2 s and lowers it in 600 ms; an interruption drops the arm in
+250 ms. Skipped with `prefers-reduced-motion`, a hidden tab or the camera image off screen. In a slow exposure the arm
+smears over the time the shutter was open (up to 32 weighted copies, `plus-lighter` in an isolated group under one blur
+filter), so a long shutter turns the wave into a fan that fades out after it. Only the waving person's layer redraws
+per frame.
 On top: `brightness()` per layer from its exposure offset (flash lights only near layers) – 2^(stops/2.2), since
 the factor works on gamma-encoded sRGB; 2^stops would clip mid-tones to white at "leicht überbelichtet".
 **Dynamic range**: each layer's brightness is a tone curve with a hard top and bottom (`tone` from derive): over the
