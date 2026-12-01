@@ -1,12 +1,13 @@
 // The one way the embed API changes state: validate a patch (untrusted, from another page) and
 // run it through the same actions the UI uses, on a scratch store. Pure: state in, state out.
 
-import { CAMERA_LENSES } from '../data/cameraLenses';
+import { CAMERA_LENSES, LEGACY_LENSES } from '../data/cameraLenses';
 import { LIGHT_PRESETS } from '../data/lightPresets';
 import { SCANNERS } from '../data/scanners';
 import { SENSORS } from '../data/sensors';
 import { nearestFilmIso } from '../model/film';
 import { activeSensor, snapFocal } from '../model/focal';
+import { resolveLensId } from '../model/lens';
 import { MOTIONS } from '../model/motion';
 import { cropFactor, MAX_DIGITAL_ZOOM, MAX_DISTANCE_M } from '../model/optics';
 import { APERTURES, ISOS, nearest, SHUTTER_SPEEDS_S } from '../model/stops';
@@ -49,7 +50,7 @@ const ELEMENT_IDS: ElementId[] = ['person1', 'person2', 'background'];
 /** Type/range check per camera field. */
 const CAMERA_FIELDS: Record<keyof CameraSettings | 'equivalentFocalMm', (v: unknown) => boolean> = {
   sensorId: (v) => has(SENSORS, v),
-  lensId: (v) => has(CAMERA_LENSES, v),
+  lensId: (v) => has(CAMERA_LENSES, v) || has(LEGACY_LENSES, v),
   focalLengthMm: isPos,
   equivalentFocalMm: isPos,
   aperture: isPos,
@@ -169,14 +170,13 @@ export function applyPartial(state: AppState, rawPatch: unknown): PatchResult {
   // Body, lens and focal length together, as the UI does: a new body or lens keeps the angle of view.
   const before = store.get().camera;
   const nextSensor = SENSORS[sensorId ?? before.sensorId];
-  const nextLens = CAMERA_LENSES[lensId ?? before.lensId];
   let eq: number | undefined = equivalentFocalMm;
   if (focalLengthMm !== undefined) eq = focalLengthMm * cropFactor(activeSensor(nextSensor, focalLengthMm));
   else if (eq === undefined && (sensorId !== undefined || lensId !== undefined)) eq = store.derived().equivalentFocalMm;
   const body: Partial<CameraSettings> = {};
   if (sensorId !== undefined) body.sensorId = sensorId;
-  if (lensId !== undefined) body.lensId = lensId;
-  if (eq !== undefined) body.focalLengthMm = snapFocal(nextSensor, nextLens, eq);
+  if (lensId !== undefined) body.lensId = resolveLensId(lensId, eq!)!;
+  if (eq !== undefined) body.focalLengthMm = snapFocal(nextSensor, body.lensId ?? before.lensId, eq);
   if (Object.keys(body).length) setCamera(store, body);
 
   // Everything else snaps to the values a camera offers.

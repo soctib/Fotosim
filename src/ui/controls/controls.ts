@@ -4,7 +4,7 @@
 // Fields the current mode sets itself are disabled and show the camera's choice.
 
 import { isLocked } from '../../embed/locks';
-import { CAMERA_LENSES, LENS_ORDER } from '../../data/cameraLenses';
+import { LENS_GROUPS } from '../../data/cameraLenses';
 import { SCANNER_ORDER } from '../../data/scanners';
 import { SENSORS, SENSOR_ORDER } from '../../data/sensors';
 import { de as t, fill } from '../../data/texts.de';
@@ -13,7 +13,6 @@ import {
   equivalentToZoomPosition,
   focalOptions,
   formatFocal,
-  isContinuousFocal,
   snapFocal,
   zoomPositionToEquivalent,
 } from '../../model/focal';
@@ -21,12 +20,15 @@ import { FILM_ISOS } from '../../model/film';
 import { MOTIONS } from '../../model/motion';
 import { MAX_DIGITAL_ZOOM } from '../../model/optics';
 import { APERTURES, ISOS, SHUTTER_SPEEDS_S, formatAperture, formatShutter } from '../../model/stops';
+import { isZoom } from '../../model/lens';
+import { lensName, lensRange } from '../lensName';
 import type { AutoField, ElementId, LensId, Mode, Motion, ScannerId, SensorId } from '../../model/types';
 import {
   MAX_DISTANCE_M,
   MIN_DISTANCE_M,
   setAutofocus,
   setCamera,
+  setLens,
   setFilm,
   setFocus,
   setInfo,
@@ -144,7 +146,6 @@ export function mountControls(root: HTMLElement, store: Store): void {
       <h3>${t.controls.sectionLens}</h3>
       <div class="control" data-info="lens">
         <select id="c-lens" aria-label="${t.controls.lensType}">
-          ${LENS_ORDER.map((id) => `<option value="${id}">${t.cameraLenses[id]}</option>`).join('')}
         </select>
         <small class="hint" id="h-lens"></small>
       </div>
@@ -200,21 +201,18 @@ export function mountControls(root: HTMLElement, store: Store): void {
     // Keep the angle of view as far as the new sensor and the lens allow.
     const d = store.derived();
     const next = SENSORS[sensor.value as SensorId];
-    const focalLengthMm = snapFocal(next, CAMERA_LENSES[d.settings.lensId], d.equivalentFocalMm);
+    const focalLengthMm = snapFocal(next, d.settings.lensId, d.equivalentFocalMm);
     setCamera(store, { sensorId: next.id, focalLengthMm });
   });
   scanner.addEventListener('change', () => setCamera(store, { scanner: scanner.value as ScannerId }));
   lens.addEventListener('change', () => {
-    // Switching to primes snaps to the nearest step.
-    const d = store.derived();
-    const lensId = lens.value as LensId;
-    setCamera(store, { lensId, focalLengthMm: snapFocal(d.sensor, CAMERA_LENSES[lensId], d.equivalentFocalMm) });
+    setLens(store, lens.value as LensId);
   });
   focal.addEventListener('input', () => {
     const d = store.derived();
-    if (isContinuousFocal(d.sensor, CAMERA_LENSES[d.settings.lensId])) {
-      const eq = zoomPositionToEquivalent(Number(focal.value) / ZOOM_SLIDER_STEPS);
-      setCamera(store, { focalLengthMm: snapFocal(d.sensor, CAMERA_LENSES[d.settings.lensId], eq) });
+    if (d.lens) {
+      const eq = zoomPositionToEquivalent(d.lens, Number(focal.value) / ZOOM_SLIDER_STEPS);
+      setCamera(store, { focalLengthMm: snapFocal(d.sensor, d.settings.lensId, eq) });
     } else {
       setCamera(store, { focalLengthMm: focalOptions(d.sensor)[Number(focal.value)].realMm });
     }
@@ -239,6 +237,8 @@ export function mountControls(root: HTMLElement, store: Store): void {
   focus.addEventListener('input', () => setFocus(store, posToFocus(Number(focus.value))));
 
   const hint = (id: string, text: string) => ($(`h-${id}`).textContent = text);
+  /** The camera the lens list is written for (names carry its real focal lengths). */
+  let lensListFor: SensorId | null = null;
   const shakeZones = mountShakeZones($('shake-zones'));
 
   store.subscribe((_state, d: Derived) => {
@@ -251,15 +251,19 @@ export function mountControls(root: HTMLElement, store: Store): void {
     scanner.value = s.scanner;
     scanner.closest<HTMLElement>('.control')!.hidden = !d.sensor.isFilm;
 
-    if (isContinuousFocal(d.sensor, CAMERA_LENSES[s.lensId])) {
+    if (d.lens) {
+      // Cameras: the slider covers what the lens can do; a prime can't zoom.
+      const zoom = isZoom(d.lens);
       focal.max = String(ZOOM_SLIDER_STEPS);
-      focal.disabled = false;
-      focal.value = String(Math.round(equivalentToZoomPosition(d.equivalentFocalMm) * ZOOM_SLIDER_STEPS));
+      focal.disabled = !zoom;
+      hint('focal', zoom ? fill(t.controls.zoomRangeHint, { range: lensRange(d.lens, d.sensor) }) : t.controls.primeHint);
+      focal.value = String(Math.round(equivalentToZoomPosition(d.lens, d.equivalentFocalMm) * ZOOM_SLIDER_STEPS));
       $('o-focal').textContent = formatFocal(s.focalLengthMm, d.sensor, t.kb, t.locale);
     } else {
       const opts = focalOptions(d.sensor);
       const fi = nearestIndex(opts.map((o) => o.realMm), s.focalLengthMm);
       focal.max = String(opts.length - 1);
+      hint('focal', '');
       focal.disabled = opts.length < 2; // e.g. iPhone XR: a single back camera
       focal.value = String(fi);
       $('o-focal').textContent = formatFocal(opts[fi].realMm, d.sensor, t.kb, t.locale);
@@ -284,10 +288,17 @@ export function mountControls(root: HTMLElement, store: Store): void {
     hint('zoom', longer ? fill(t.controls.phoneModuleHint, { eq: longer.equivalentMm }) : '');
 
     const fixed = d.sensor.fixedAperture !== undefined;
-    // Phones have built-in lenses: no lens choice, just a note.
+    // Phones and compacts have built-in lenses: no lens choice, just a note.
+    const builtIn = !d.costs.lens;
+    if (lensListFor !== s.sensorId) {
+      lensListFor = s.sensorId;
+      lens.innerHTML = LENS_GROUPS.map(
+        (g) => `<optgroup label="${t.lensGroups[g.id]}">${g.lenses.map((id) => `<option value="${id}">${lensName(id, d.sensor)}</option>`).join('')}</optgroup>`,
+      ).join('');
+    }
     lens.value = s.lensId;
-    lens.hidden = fixed;
-    hint('lens', fixed ? t.controls.phoneLensHint : '');
+    lens.hidden = builtIn;
+    hint('lens', builtIn ? t.controls.builtInLensHint : s.lensId === 'theoretical' ? t.controls.theoreticalLensHint : '');
     stabilized.checked = s.stabilized;
     cameraMotion.value = s.motion;
 

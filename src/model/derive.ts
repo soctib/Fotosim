@@ -1,7 +1,7 @@
 // One pure function from (settings, scene) to everything the UI renders.
 // Graph, bars and simulation all read from this result, so they never disagree.
 
-import { CAMERA_LENSES } from '../data/cameraLenses';
+import { activeLens } from './lens';
 import { lightPreset } from '../data/lightPresets';
 import { SCANNERS } from '../data/scanners';
 import { SENSORS } from '../data/sensors';
@@ -67,7 +67,7 @@ import {
   shakeBlurFactor,
   type ShakeClass,
 } from './shake';
-import type { AutoField, CameraSettings, ElementId, Scene, Sensor } from './types';
+import type { AutoField, BuiltInLens, CameraSettings, ElementId, Scene, Sensor } from './types';
 
 /** Assumed height of a person for framing. */
 export const PERSON_HEIGHT_M = 1.75;
@@ -161,6 +161,8 @@ export interface Derived {
   noise: { indexStops: number; cls: NoiseClass; amount: number; equivalentIso: number };
   /** Detail in the photo of the subject in focus (whole frame if nothing is in focus). */
   resolution: Resolution;
+  /** The lens in front of the sensor: the chosen one or the compact's own (null for phones). */
+  lens: BuiltInLens | null;
   /** What would make the lens draw sharper (null for phones: their lens is fixed). */
   lensCause: LensCause | null;
   /** Which screens and print sizes the photo still looks good on. */
@@ -325,10 +327,11 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
       equivalentIso: equivalentIso(iso, crop, multiFrame),
     },
     resolution,
-    lensCause: optical.lensBlurUm === undefined ? lensBlurCause(CAMERA_LENSES[settings.lensId], f * opticalCrop, N) : null,
+    lens: optical.phoneCameras ? null : activeLens(optical, settings.lensId),
+    lensCause: optical.lensBlurUm === undefined ? lensBlurCause(activeLens(optical, settings.lensId), f * opticalCrop, N) : null,
     outputSize: outputSize(resolution.effectiveMp, sensor.widthMm / sensor.heightMm, noiseIdx),
     elements,
-    costs: costs(input.sensorId, settings.lensId, f * opticalCrop, settings.motion, optical.fixedAperture !== undefined),
+    costs: costs(input.sensorId, settings.lensId, settings.motion, optical.fixedAperture !== undefined),
     blurAt: (distanceM) => relativeBlur(f, N, focus, distanceM, sensor),
     blurFractionAt: (distanceM) => blurFractionOfWidth(f, N, focus, distanceM, sensor),
   };
@@ -353,7 +356,7 @@ function subjectResolution(
   const W = sensor.widthMm / zoom;
   const H = sensor.heightMm / zoom;
   const crop = cropFactor(sensor);
-  const lens = sensor.lensBlurUm ?? lensBlurUm(CAMERA_LENSES[settings.lensId], f * crop, N, 1 / crop);
+  const lens = sensor.lensBlurUm ?? lensBlurUm(activeLens(sensor, settings.lensId), f * crop, N, 1 / crop);
   const common = {
     diffraction: diffractionBlurUm(N),
     lens,

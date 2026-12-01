@@ -103,8 +103,13 @@ export function drawingMaxHeight(availWidthPx: number, viewportHeightPx: number)
   return Math.max(MAX_DRAWING_HEIGHT_PX, Math.round(wish));
 }
 
-/** Room above the body for the lens, as a share of the body width: a standard zoom fits, longer lenses scroll. */
+/** Most room above the body for the lens, as a share of the body width: longer lenses scroll. */
 export const LENS_ROOM_FACTOR = 1.3;
+
+/** Room above the body for a lens (mm): what it needs fully extended, up to the cap. */
+export function lensRoomMm(bodyWidthMm: number, extendedLensMm: number): number {
+  return Math.min(LENS_ROOM_FACTOR * bodyWidthMm, Math.max(0, extendedLensMm));
+}
 
 export interface PanelInput {
   bodyWidthMm: number;
@@ -120,8 +125,9 @@ export interface PanelInput {
 }
 
 /**
- * Scale (px per mm) and panel height for a camera. Both depend on the body only, so the camera stays
- * put while zooming or changing lenses; a lens longer than the room above the body scrolls.
+ * Scale (px per mm) and panel height for a camera. The scale depends on the body only, the height also
+ * on the mounted lens fully extended, so nothing moves while zooming; a lens longer than the room above
+ * the body scrolls.
  */
 export function panelLayout(i: PanelInput): { pxPerMm: number; heightPx: number } {
   // Deep, narrow bodies (the 6×6 box with its magazine) count by depth, so they don't tower.

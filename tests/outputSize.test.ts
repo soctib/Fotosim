@@ -94,7 +94,7 @@ describe('outputSize()', () => {
   });
 
   it('derive() reports it for the current photo; digital zoom shrinks it', () => {
-    const cam: CameraSettings = { ...initialState.camera, sensorId: 'fullFrame', lensId: 'prime', focalLengthMm: 50, aperture: 5.6, mode: 'M', autoIso: false, iso: 100, shutterS: 1 / 250, motion: 'frozen', afTarget: 'person1' };
+    const cam: CameraSettings = { ...initialState.camera, sensorId: 'fullFrame', lensId: 'prime50', focalLengthMm: 50, aperture: 5.6, mode: 'M', autoIso: false, iso: 100, shutterS: 1 / 250, motion: 'frozen', afTarget: 'person1' };
     const scene = { ...initialState.scene, lightPresetId: 'sun' };
     const whole = derive(cam, scene).outputSize;
     const crop = derive({ ...cam, digitalZoom: 4 }, scene).outputSize;

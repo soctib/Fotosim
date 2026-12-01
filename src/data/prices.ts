@@ -42,77 +42,26 @@ export const BODY_PRICES: Record<SensorId, BodyPrice> = {
   mf67: { priceEur: [500, 4000], used: true, lensFactor: 0.7 },
 };
 
-/** Concrete lens a lens type stands for at a given framing. */
-export type LensKind =
-  | 'wideZoomBudget'
-  | 'kitZoom'
-  | 'teleZoomBudget'
-  | 'superTele'
-  | 'wideZoom28'
-  | 'standardZoom28'
-  | 'teleZoom28'
-  | 'teleZoom300_28'
-  | 'superTeleZoom28'
-  | 'tele300'
-  | 'fastTele'
-  | 'widePrime'
-  | 'prime35'
-  | 'prime50'
-  | 'prime85'
-  | 'prime135';
-
 /** New prices of full-frame lenses. */
-export const LENS_PRICES: Record<LensKind, PriceRange> = {
-  wideZoomBudget: [300, 900],
-  kitZoom: [100, 300],
-  teleZoomBudget: [300, 700],
-  superTele: [900, 2500],
-  wideZoom28: [1000, 2500],
-  standardZoom28: [700, 2500],
-  teleZoom28: [1500, 3000],
-  // e.g. Sigma 120–300 mm F2.8 DG OS HSM Sport
-  teleZoom300_28: [2800, 3600],
-  // e.g. Sigma 200–500 mm F2.8 EX DG
-  superTeleZoom28: [20000, 27000],
-  // e.g. Sony FE 300 mm f/2.8 GM
-  tele300: [6000, 7000],
-  fastTele: [9000, 14000],
-  widePrime: [900, 1700],
+export const LENS_PRICES: Record<LensId, PriceRange> = {
+  kit28_70: [100, 300],
+  wide16_35: [300, 900],
+  tele70_300: [300, 700],
+  // e.g. Sigma 100–400 mm F5–6.3 DG DN up to the Sony FE 100–400 mm GM
+  tele100_400: [800, 2500],
+  pro14_24: [1000, 2500],
+  pro24_70: [700, 2500],
+  pro70_200: [1500, 3000],
+  prime20: [900, 1700],
   prime35: [500, 1500],
   prime50: [400, 1500],
   prime85: [800, 1800],
   prime135: [1000, 2000],
-};
-
-/**
- * Lens kinds per lens type, each up to a full-frame-equivalent focal length (inclusive, with
- * ~10 % slack so 77 mm still counts as a 24–70). The last entry covers everything longer.
- */
-export const LENS_KINDS_BY_TYPE: Record<LensId, { maxEqMm: number; kind: LensKind }[]> = {
-  kit: [
-    { maxEqMm: 23, kind: 'wideZoomBudget' },
-    { maxEqMm: 94, kind: 'kitZoom' },
-    { maxEqMm: 330, kind: 'teleZoomBudget' },
-    { maxEqMm: Infinity, kind: 'superTele' },
-  ],
-  fastZoom: [
-    { maxEqMm: 23, kind: 'wideZoom28' },
-    { maxEqMm: 77, kind: 'standardZoom28' },
-    { maxEqMm: 220, kind: 'teleZoom28' },
-    // f/2.8 zooms do exist beyond 200 mm – big and rare, but still zooms.
-    { maxEqMm: 330, kind: 'teleZoom300_28' },
-    { maxEqMm: Infinity, kind: 'superTeleZoom28' },
-  ],
-  // f/1.4 primes only exist up to ~135 mm; longer, the nearest thing is a 300 or 400 mm f/2.8.
-  prime: [
-    { maxEqMm: 23, kind: 'widePrime' },
-    { maxEqMm: 40, kind: 'prime35' },
-    { maxEqMm: 60, kind: 'prime50' },
-    { maxEqMm: 100, kind: 'prime85' },
-    { maxEqMm: 150, kind: 'prime135' },
-    { maxEqMm: 330, kind: 'tele300' },
-    { maxEqMm: Infinity, kind: 'fastTele' },
-  ],
+  // e.g. Sony FE 300 mm f/2.8 GM
+  prime300: [6000, 7000],
+  prime400: [9000, 14000],
+  // Doesn't exist.
+  theoretical: [0, 0],
 };
 
 /** Tripod: a phone needs only a small one with a clamp. */

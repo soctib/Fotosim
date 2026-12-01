@@ -4,7 +4,6 @@
 // focused and turned with the arrow keys.
 
 import { BODY_SHAPES, type BodyShape } from '../../data/cameraBodies';
-import { CAMERA_LENSES } from '../../data/cameraLenses';
 import { LENS_SHAPES } from '../../data/lensShapes';
 import { SENSORS } from '../../data/sensors';
 import { de as t, fill } from '../../data/texts.de';
@@ -25,7 +24,7 @@ import {
   focusMarks,
   focusRingAngle,
   focusScaleMinM,
-  LENS_ROOM_FACTOR,
+  lensRoomMm,
   lensParts,
   MODE_DIAL,
   panelLayout,
@@ -36,14 +35,12 @@ import {
   zoomFraction,
   zoomMarks,
   zoomRingAngle,
-  ZOOM_RING_SPAN_DEG,
   type Dial,
   type LensPart,
 } from '../../model/cameraPanel';
 import type { Derived } from '../../model/derive';
 import { equivalentToZoomPosition, focalOptions, formatFocal, snapFocal } from '../../model/focal';
 import { APERTURES, formatAperture, formatShutter, ISOS, SHUTTER_SPEEDS_S } from '../../model/stops';
-import { EQUIVALENT_FOCAL_STEPS_MM } from '../../data/sensors';
 import type { Mode } from '../../model/types';
 import { MAX_DISTANCE_M, setCamera, setControlView, setFocus, setInfo, setMode } from '../../state/actions';
 import type { AppState, InfoKey, Store } from '../../state/store';
@@ -84,6 +81,7 @@ const MESSAGE_MS = 3200;
 type Attrs = Record<string, string | number | boolean | undefined>;
 
 interface Drag {
+  pointerId: number;
   ctl: CtlId;
   x: number;
   x0: number;
@@ -144,6 +142,7 @@ export function mountCamera(root: HTMLElement, store: Store): void {
   let visible = false;
   let frame = 0;
   let lastBody: BodyShape | null = null;
+  let lastLens: string | null = null;
 
   const say = (text: string) => {
     msgEl.textContent = text;
@@ -321,36 +320,32 @@ export function mountCamera(root: HTMLElement, store: Store): void {
 
   // ---------- rings ----------
 
-  /** Lens kind, its zoom range in real mm, and the system's crop (lens side). */
+  /** The mounted lens (null: built in), its range in equivalent mm, and the system's crop (lens side). */
   function lensInfo(dv: Derived) {
-    const kind = dv.costs.lens?.kind ?? null;
-    const shape = kind ? LENS_SHAPES[kind] : null;
-    const crop = dv.crop;
-    const [loEq, hiEq] = shape?.focalMm ?? [0, 0];
-    return { kind, shape, crop, loEq, hiEq, zoom: !!shape && hiEq > loEq };
+    const id = dv.costs.lens?.id ?? null;
+    const shape = id ? LENS_SHAPES[id] : null;
+    const loEq = dv.lens?.wideEqMm ?? 0;
+    const hiEq = dv.lens?.teleEqMm ?? 0;
+    return { id, shape, crop: dv.crop, loEq, hiEq, zoom: !!shape && hiEq > loEq };
   }
 
-  /** Turn the zoom ring by `deg` (+ = towards the long end). Crossing the lens's end swaps the lens. */
+  /** Turn the zoom ring by `deg` (+ = towards the long end), as far as the lens goes. */
   function turnZoom(deg: number): void {
     const dv = d();
     const li = lensInfo(dv);
     const sensor = SENSORS[st().camera.sensorId];
-    const lens = CAMERA_LENSES[dv.settings.lensId];
     if (body().type === 'compact') return;
     if (!li.zoom) return;
     const eq = focalAfterZoomTurn(dv.equivalentFocalMm, li.loEq, li.hiEq, deg);
-    setCamera(store, { focalLengthMm: snapFocal(sensor, lens, eq) });
-    const kind = d().costs.lens?.kind;
-    if (kind && kind !== li.kind) say(fill(t.camera.msg.lensChange, { lens: t.costs.lenses[kind] }));
+    setCamera(store, { focalLengthMm: snapFocal(sensor, dv.settings.lensId, eq) });
   }
 
   function zoomCompact(dMm: number): void {
     const dv = d();
     const sensor = SENSORS[st().camera.sensorId];
-    const lo = EQUIVALENT_FOCAL_STEPS_MM[0];
-    const hi = EQUIVALENT_FOCAL_STEPS_MM[EQUIVALENT_FOCAL_STEPS_MM.length - 1];
-    const eq = compactZoomAfterDrag(dv.equivalentFocalMm, dMm, lo, hi);
-    setCamera(store, { focalLengthMm: snapFocal(sensor, CAMERA_LENSES[dv.settings.lensId], eq) });
+    if (!dv.lens) return;
+    const eq = compactZoomAfterDrag(dv.equivalentFocalMm, dMm, dv.lens.wideEqMm, dv.lens.teleEqMm);
+    setCamera(store, { focalLengthMm: snapFocal(sensor, dv.settings.lensId, eq) });
   }
 
   /** Turn the focus ring by `deg` (+ = towards the near limit). */
@@ -453,10 +448,10 @@ export function mountCamera(root: HTMLElement, store: Store): void {
         const hi = li.hiEq / li.crop;
         rings.zoom = {
           marks: zoomMarks(lo, hi).map((m) => ({ deg: m.deg, label: String(m.value) })),
-          cur: Math.min(ZOOM_RING_SPAN_DEG, Math.max(0, zoomRingAngle(s.focalLengthMm, lo, hi))),
+          cur: zoomRingAngle(s.focalLengthMm, lo, hi),
           attrs: ctl('zoom'),
         };
-        // The focal slider stays visible anyway: past the ring's end it's what changes the lens.
+        // The focal slider stays visible anyway, so it doesn't come and go between zooms and primes.
       }
       const minM = focusScaleMinM(dv.minDistanceM);
       rings.focus = {
@@ -483,6 +478,7 @@ export function mountCamera(root: HTMLElement, store: Store): void {
         parts,
         rings,
         pupilMm,
+        theoretical: dv.lens?.cls === 'theoretical',
         bulgeMm: li.shape.bulgeMm ?? 1.4,
         engraving: fill(t.camera.engraving, { f: Math.round(s.focalLengthMm), n: formatNumber(dv.maxAperture, dv.maxAperture % 1 ? 1 : 0).replace(',', '.') }),
       };
@@ -537,7 +533,7 @@ export function mountCamera(root: HTMLElement, store: Store): void {
       isoEdit,
       flash,
       lens,
-      compactZoom: equivalentToZoomPosition(o.zoom !== undefined ? (o.zoom ? 400 : 14) : dv.equivalentFocalMm),
+      compactZoom: o.zoom ?? (dv.lens ? equivalentToZoomPosition(dv.lens, dv.equivalentFocalMm) : 0),
       speedDial:
         b.type === 'slr'
           ? { labels: [{ deg: 0, label: t.camera.dialAuto, alt: true }, ...filmSpeeds(dv.fastestShutterS).map((x) => ({ deg: 0, label: speedLabel(x) }))], index: dialIndex(filmSpeeds(dv.fastestShutterS), s.shutterS, filmAuto.speed, true) }
@@ -578,8 +574,8 @@ export function mountCamera(root: HTMLElement, store: Store): void {
     const b = body();
     const li = lensInfo(dv);
 
-    // The body alone (flash on; a compact at both zoom ends) fixes scale and panel height, so the camera
-    // stays put while zooming or changing lenses. The lens grows upwards; a long one scrolls.
+    // The body alone (flash on; a compact at both zoom ends) fixes the scale, with the lens fully extended
+    // also the panel height, so the camera stays put while zooming. A long lens scrolls.
     const bare = [0, 1].map((zoom) => drawRig(b, { ...rigView(dv, b, false, { zoom, flash: true }).view, lens: null }).p.b);
     const fb = {
       x0: Math.min(...bare.map((e) => e.x0)),
@@ -587,13 +583,14 @@ export function mountCamera(root: HTMLElement, store: Store): void {
       y0: Math.min(...bare.map((e) => e.y0)),
       y1: Math.max(...bare.map((e) => e.y1)),
     };
+    const extended = drawRig(b, rigView(dv, b, false, { zoom: 1, flash: true }).view).p.b;
     const PAD = 4;
     const layout = panelLayout({
       bodyWidthMm: b.widthMm,
       bodyDepthMm: fb.y1,
       frameWidthMm: fb.x1 - fb.x0 + 2 * PAD,
       frameHeightMm: fb.y1 - fb.y0 + 2 * PAD,
-      lensRoomMm: hasLens(b) ? LENS_ROOM_FACTOR * b.widthMm : 0,
+      lensRoomMm: hasLens(b) ? lensRoomMm(b.widthMm, fb.y0 - extended.y0) : 0,
       availWidthPx: availW,
       maxHeightPx: drawingMaxHeight(availW, window.innerHeight),
     });
@@ -613,6 +610,8 @@ export function mountCamera(root: HTMLElement, store: Store): void {
       if (lastBody) msgEl.textContent = '';
     }
     lastBody = b;
+    const newLens = li.id !== lastLens;
+    lastLens = li.id;
     queueMicrotask(markMoreAbove);
 
     // Keep keyboard focus on the same control across the redraw.
@@ -624,6 +623,14 @@ export function mountCamera(root: HTMLElement, store: Store): void {
       rig.svg +
       '</svg>';
     if (focused) stage.querySelector<SVGElement>(`[data-ctl="${focused}"]`)?.focus({ preventScroll: true });
+
+    // A new lens starts with its rings in view.
+    if (newLens) {
+      stage.scrollTop = 0;
+      const top = Math.min(...[...stage.querySelectorAll('[data-ctl="zoom"], [data-ctl="focus"]')].map((r) => r.getBoundingClientRect().top));
+      const hidden = stage.getBoundingClientRect().top + 8 - top;
+      if (Number.isFinite(hidden) && hidden > 0) stage.scrollTop = -hidden;
+    }
 
     const s = dv.settings;
     const modeHint = b.type === 'phone' ? t.camera.hints.phone : isFilmBody(b) ? t.camera.hints.film : t.camera.hints[s.mode];
@@ -691,6 +698,8 @@ export function mountCamera(root: HTMLElement, store: Store): void {
   // ---------- pointer ----------
 
   stage.addEventListener('pointerdown', (e) => {
+    // One finger (or the main mouse button) at a time: others neither take over the drag nor end it.
+    if (drag || e.button !== 0) return;
     const target = (e.target as Element).closest<SVGGraphicsElement>('[data-ctl]');
     if (!target) {
       setInfo(store, 'cameraPanel');
@@ -700,7 +709,7 @@ export function mountCamera(root: HTMLElement, store: Store): void {
     const ctm = svg?.getScreenCTM();
     if (!ctm) return;
     const id = target.getAttribute('data-ctl') as CtlId;
-    drag = { ctl: id, x: e.clientX, x0: e.clientX, accMm: 0, pxPerMm: ctm.a, ringR: target.getBBox().width / 2, moved: false };
+    drag = { pointerId: e.pointerId, ctl: id, x: e.clientX, x0: e.clientX, accMm: 0, pxPerMm: ctm.a, ringR: target.getBBox().width / 2, moved: false };
     stage.setPointerCapture(e.pointerId);
     stage.style.cursor = getComputedStyle(target).cursor;
     stage.classList.add('dragging');
@@ -711,7 +720,9 @@ export function mountCamera(root: HTMLElement, store: Store): void {
   });
 
   stage.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    // The release got lost (e.g. outside the window): nothing is held any more.
+    if (e.buttons === 0) return end(e);
     const dMm = (e.clientX - drag.x) / drag.pxPerMm;
     drag.x = e.clientX;
     if (Math.abs(e.clientX - drag.x0) > 4) drag.moved = true;
@@ -737,7 +748,7 @@ export function mountCamera(root: HTMLElement, store: Store): void {
   });
 
   const end = (e: PointerEvent) => {
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.pointerId) return;
     const { ctl, moved } = drag;
     drag = null;
     held = null;

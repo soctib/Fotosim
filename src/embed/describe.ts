@@ -4,6 +4,7 @@
 // - patchSchema: JSON Schema of `StatePatch` (the body of fotosim:set without type/v/id), with German
 //   descriptions, usable as an LLM tool's input schema. Built from protocol.ts, so it can't drift.
 
+import { CAMERA_LENSES } from '../data/cameraLenses';
 import { CONTROLS, MANUAL_INTRO, PARTS, SECTIONS, type ManualEntry } from '../data/manual.de';
 import {
   APERTURES,
@@ -42,6 +43,13 @@ const SIMPLE_OK = 'Auch im vereinfachten Modus erlaubt.';
 const SIMPLE_NO = 'Im vereinfachten Modus nur zusammen mit ui.simple = false (sonst Fehler "simple").';
 const simpleNote = (list: readonly string[], k: string) => (list.includes(k) ? SIMPLE_OK : SIMPLE_NO);
 
+const LENS_LIST = LENS_IDS.map((id) => {
+  const l = CAMERA_LENSES[id];
+  const range = l.teleEqMm > l.wideEqMm ? `${l.wideEqMm}–${l.teleEqMm}` : `${l.wideEqMm}`;
+  const f = l.maxApertureWide === l.maxApertureTele ? `${l.maxApertureWide}` : `${l.maxApertureWide}–${l.maxApertureTele}`;
+  return `${id} = ${range} mm f/${f}${id === 'theoretical' ? ' (gibt es nicht, perfekt scharf)' : ''}`;
+}).join(', ');
+
 const fmtShutter = (s: number) => (s >= 0.3 ? `${s}` : `1/${Math.round(1 / s)}`);
 
 /** A property with a German description and a note on simplified mode. */
@@ -58,11 +66,11 @@ function cameraSchema(): JsonSchema {
     additionalProperties: false,
     properties: {
       sensorId: c('sensorId', { enum: [...SENSOR_IDS] }, 'Kameratyp (Sensor- bzw. Filmgröße). Ohne Brennweite im selben Patch bleibt der Bildwinkel erhalten.'),
-      lensId: c('lensId', { enum: [...LENS_IDS] }, 'Objektivtyp: kit = Kit-Zoom f/3.5–5.6, fastZoom = Profi-Zoom f/2.8, prime = Festbrennweite f/1.4. Bei Handys ignoriert.'),
+      lensId: c('lensId', { enum: [...LENS_IDS] }, `Objektiv, Brennweiten als Kleinbild-Entsprechung: ${LENS_LIST}. Ohne Brennweite im selben Patch bleibt der Bildwinkel, soweit das Objektiv reicht. Bei Handys und der Kompaktkamera ignoriert.`),
       equivalentFocalMm: c(
         'equivalentFocalMm',
         pos,
-        `Brennweite als Kleinbild-Entsprechung in mm (bequemer als focalLengthMm), z.B. ${EQUIVALENT_FOCAL_STEPS_MM.join(', ')}. Zooms nehmen jeden Wert im Bereich (sonst begrenzt), Festbrennweiten den nächsten Schritt, Handys die nächste eingebaute Kamera. Nicht zusammen mit focalLengthMm.`,
+        `Brennweite als Kleinbild-Entsprechung in mm (bequemer als focalLengthMm), z.B. ${EQUIVALENT_FOCAL_STEPS_MM.join(', ')}. Begrenzt auf den Bereich des Objektivs (Festbrennweiten haben nur eine) – für andere Brennweiten lensId mitschicken. Handys nehmen die nächste eingebaute Kamera. Nicht zusammen mit focalLengthMm.`,
       ),
       focalLengthMm: c('focalLengthMm', pos, 'Echte Brennweite in mm (nicht Kleinbild-Entsprechung). Nicht zusammen mit equivalentFocalMm.'),
       aperture: c(

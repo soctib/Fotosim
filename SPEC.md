@@ -46,7 +46,7 @@ Light situation and a **"Gegenlicht"** (backlight) toggle, plus one compact row 
   ceiling (b_i² / b²); with the share reached they sum to 100 %. Film: the scan is a loss.
   When the lens is the largest loss, the tip says what would help (model `lensBlurCause`): stop down
   (aperture aberrations ≥ 30 % of the lens blur²), zoom towards the middle (zoom-end penalty ≥ 20 %), or
-  else only a sharper lens – kit → Profi-Zoom/prime, Profi-Zoom → prime; with the prime, the medium simply
+  else only a sharper lens – cheap zoom → f/2.8 zoom/prime, f/2.8 zoom → prime; with the prime, the medium simply
   outresolves any lens. Phones: their lens is fixed, nothing to change.
 - Table of screens and prints: verdict up close (30 cm) and at normal distance (✓ / ~ / ✗), and the effective MP
   needed for ✓ up close, with a one-sentence summary and a one-line symbol legend. All other explanation lives
@@ -124,10 +124,8 @@ Foldable in both modes (folded, the summary just reads "Hilfe"). Folded, it sink
 ### 6. Costs (side panel / bottom sheet on mobile)
 Rough price ranges (orders of magnitude) for the gear in use, from `derive().costs` (`model/costs.ts`, data in `data/prices.ts`):
 - **Camera or phone** per camera type, with examples. Old phones and film cameras are marked as used.
-- **Lens**: the lens type plus the full-frame-equivalent focal length pick a concrete lens (kit at 200 mm → budget
-  70–300 mm; pro zoom at 135 mm → 70–200 f/2.8; prime beyond 135 mm → 300 mm f/2.8, beyond 330 mm → 400 mm f/2.8, as f/1.4 doesn't exist there).
-  Full-frame new prices × a per-system factor (MFT/APS-C 0.6, film 35 mm used 0.3, digital MF 2, MF film used 0.6–0.8).
-  Phones and the 1" compact have the lens built in.
+- **Lens**: the chosen lens, full-frame new prices × a per-system factor (MFT/APS-C 0.6, film 35 mm used 0.3, digital MF 2, MF film used 0.6–0.8).
+  The theoretical lens shows "0 €" and "theoretisch, nicht erhältlich". Phones and the 1" compact have the lens built in.
 - **Tripod** when the photographer's movement is "tripod or leaning" (phone: a small one).
 - **Sum** of the minima and maxima. Notes: used prices, film running cost per roll and frame, MF film has hardly any zooms/fast lenses.
 
@@ -136,16 +134,15 @@ A switch at the top of the controls column picks the **camera seen from above** 
 the same store through the same actions (`ui.controlView`, persisted). Hidden in simplified mode, which keeps its three
 sliders (`CAMERA_PANEL_IN_SIMPLE_MODE` in `ui/camera/camera.ts`). In the camera view the sliders for what the drawing can
 set are hidden (body classes `cam-covers-*`); type dropdowns, scan, digital zoom, stabiliser, movement and focus tracking stay.
-The focal-length slider stays too (except for phones and compacts): it's what changes the lens, so it doesn't come and go
-with the zoom ring; with a prime mounted the hint line says so.
+The focal-length slider stays too (except for phones and compacts), so it doesn't come and go with the zoom ring; with a
+prime mounted it's disabled and the hint line says so.
 - **Drawing** (`ui/camera/`, SVG in mm, built from `derive()` only): one body per camera type (`data/cameraBodies.ts`) and
-  the concrete lens the cost list names (`data/lensShapes.ts`, per `LensKind`; other systems scaled by √(1/crop)). The body
+  the chosen lens (`data/lensShapes.ts`, per `LensId`; other systems scaled by √(1/crop); the theoretical lens is a dashed outline). The body
   takes a fixed share of the panel width (deep bodies count by depth), the lens is to scale: zooms with an inner tube grow
-  towards the long end (the 70–200/2.8 doesn't), the front is at least the entrance pupil `f / N_max` + 8 mm wide. Scale and
-  panel height depend on the body only (`model/cameraPanel.ts`: `panelLayout`): the body sits at the bottom, with room for
-  a lens of 1.3 × the body width above it, up to a height cap that grows with the panel width (`drawingMaxHeight`).
-  Longer lenses scroll (the top edge fades while there's more above); the camera never moves while zooming or changing
-  lenses. Under it: a line on what the dials do in this mode, a front view with the iris
+  towards the long end (the 70–200/2.8 doesn't), the front is at least the entrance pupil `f / N_max` + 8 mm wide. The scale
+  depends on the body only, the panel height also on the lens fully extended (`model/cameraPanel.ts`: `panelLayout`, `lensRoomMm`): the body
+  sits at the bottom, with exactly the room the extended lens needs above it, at most 1.3 × the body width and up to a height cap that grows with the panel width (`drawingMaxHeight`).
+  Longer lenses scroll (the top edge fades while there's more above; a newly mounted lens scrolls until its rings are in view); the camera never moves while zooming. Under it: a line on what the dials do in this mode, a front view with the iris
   (pupil at the current aperture) to scale, and short messages.
 - **Mirrorless/DSLR-style bodies**: mode dial (labels fixed on the dial, the dial turns to the index; tap to step, drag to
   turn), **seven-segment top display** (slight italic, faint unlit segments, printed "ISO"/"AUTO"; field sizes from the
@@ -170,8 +167,9 @@ with the zoom ring; with a prime mounted the hint line says so.
   "DX" next to the ISO, which is locked – tapping it says the camera reads the cartridge.
 - **Rings**: zoom ring (real mm marks, 100° over the lens's range) and focus ring (from the lens's near limit to ∞,
   √-spaced, 150°) are drawn as turning cylinders; dragged sideways, the scale moves with the finger (dθ = dx / R).
-  Zooming past the lens's end swaps in the next lens of the type (message names it). Focus tracking locks the focus ring.
-- **Interaction**: Pointer Events (mouse and touch; vertical swipes still scroll), a click per 4 mm (dials), 5 mm
+  The zoom ring stops at the lens's ends. Focus tracking locks the focus ring.
+- **Interaction**: Pointer Events (mouse and touch; vertical swipes still scroll; one pointer and the main button only; a move
+  without a held button ends the drag), a click per 4 mm (dials), 5 mm
   (display, film dials) or 7 mm (mode dial) of drag. A changeable display value shows a thin underline on mouse hover;
   values the mode leaves to the camera get the `not-allowed` cursor and a short warning ("In Av wählt die Kamera die
   Zeit."). While a control is held, its underline and cursor stay until release. Every control is focusable
@@ -186,10 +184,10 @@ dropdown. Light and element distances live in the scene panel.
 | Control | Values |
 |---|---|
 | Camera type (= sensor/film size) | iPhone XR, iPhone 15 Pro Max, Fairphone 5, 1" compact, MFT, APS-C, full frame digital mid-range and high-end (same sensor; high-end has a 1/8000 s shutter and costs more), 35 mm film classic (manual ISO dial, 1/1000 s) and modern (DX coding, 1/8000 s), MF digital 44×33, MF 645, 6×6, 6×7 (film) |
-| Focal length | Steps are common full-frame-equivalent focal lengths; shown as **real + equivalent**, e.g. "50 mm (≙ 76 mm KB)". Phones: only their built-in back cameras (XR: 26 mm; 15 Pro Max: 13/24/120 mm; Fairphone 5: 13/25 mm), each with its own sensor size and fixed aperture – the focal length picks the camera (`activeSensor()`). |
+| Focal length | As far as the lens goes (its range under the slider; disabled for primes). Changing lens or camera keeps the angle of view as far as the lens allows. Shown as **real + equivalent**, e.g. "50 mm (≙ 76 mm KB)". Phones: only their built-in back cameras (XR: 26 mm; 15 Pro Max: 13/24/120 mm; Fairphone 5: 13/25 mm), each with its own sensor size and fixed aperture – the focal length picks the camera (`activeSensor()`). |
 | Scan (film cameras only) | Lab scan (default, ≈ 6 MP from 35 mm), flatbed, film scanner, camera scan (24 MP), drum scanner (`data/scanners.ts`) |
 | Digital zoom (lens panel, not in simplified mode – entering it resets 1×) | 1× … 20×, log scale; label "2× (≙ 100 mm KB, 6 MP)". Phones: hint when a longer built-in camera covers the framing |
-| Lens | Kit zoom f/3.5–5.6 (default), pro zoom f/2.8, fast prime f/1.4 – limits the widest aperture (phones: built in, control locked) |
+| Lens | Explicit lenses (`data/cameraLenses.ts`): cheap zooms (28–70 f/3.5–5.6, 16–35 f/4, 70–300 and 100–400 f/4.5–5.6), f/2.8 zooms (14–24, 24–70 = default, 70–200), primes (20, 35, 50, 85 f/1.4, 135 f/1.8, 300 and 400 f/2.8) and one **theoretical** lens (14–400 f/2.8, no blur of its own, 0 €, marked as non-existent). Ranges are full-frame equivalents, so changing the camera keeps the framing; names show the real range on this camera. Sets the focal range, the widest aperture and the sharpness (phones and compacts: built in, no choice) |
 | Aperture | 1.4 … 22 in ⅓ stops, limited by the lens (phones: fixed, control locked) |
 | Shutter | 30 s … 1/4000 (mechanical, high-end full frame 1/8000; phones 1/16000 electronic; film: classic 35 mm, 645 and 6×7 1/1000, DX body 1/8000, 6×6 leaf shutter 1/500 – the speed dials and rings end there), with markers **"hand"** (1/(2·f·crop)) and **"hand + IS"** (+2 stops) that move with focal length |
 | ISO | 100 … 12800 in ⅓ stops, optional auto ISO (P/Av/Tv). Film: see "Film (ISO)" and "ISO dial" |
@@ -210,12 +208,12 @@ Modes grey out and set the controls they own (`autoFields`).
 
 The app opens in a simplified mode for beginners; the header switch "Alle Einstellungen" leaves it.
 Entering applies a fixed setup (`applySimple` in `src/state/actions.ts`): sun, person 1 and the background
-(person 2 hidden), full frame with the pro zoom, Av, auto ISO, no flash, stabiliser on, no focus tracking,
-focus on person 1, no backlight. The angle of view (nearest full-frame step) and the aperture carry over.
+(person 2 hidden), full frame with the theoretical 14–400 mm lens, Av, auto ISO, no flash, stabiliser on, no focus tracking,
+focus on person 1, no backlight. The angle of view and the aperture carry over.
 Only the graph, the camera image (no fold heading; the line under it gets a darker/brighter stepper for the
 light situation, so the shutter time can become a problem) and three sliders remain: aperture, shutter (set by the
-camera, shown as an indicator of the handheld ranges) and focal length, plus the infobox above the controls. Leaving keeps the setup and shows
-everything again.
+camera, shown as an indicator of the handheld ranges) and focal length, plus the infobox above the controls. Leaving keeps the setup (a real zoom
+for the focal length replaces the theoretical lens, `realZoomFor`) and shows everything again.
 
 ## Model (src/model, pure functions, unit-tested)
 
@@ -244,7 +242,7 @@ All formulas use mm for focal length/sensor, m for distances, s for shutter.
   Built-in flash syncs at max 1/250 s (and ≥ 1/60 s in auto-shutter modes); a phone LED has no such limits.
   Zone from ambient + flash: too close = over by ≥ 1 stop even at minimum power; range = full power reaches 0;
   slight/strong under = −1/−2 stops. Boundaries the ambient light already clears are ∞; ambient ≥ 0 → no zone.
-- **Lens limit** (`lens.ts`): widest aperture log-interpolated over the equivalent focal range (kit: f/3.5 at ≤ 28 mm to f/5.6 at ≥ 85 mm), rounded to the next list value that isn't faster. All modes clamp to it.
+- **Lens limit** (`lens.ts`): widest aperture log-interpolated over the equivalent focal range (28–70 kit: f/3.5 to f/5.6), rounded to the next list value that isn't faster. All modes clamp to it.
 - **Modes** (`modes.ts`): brute-force search over the discrete value lists, minimising
   `10·|subject offset| + shake penalties + aperture preference (P) + ISO preference (auto ISO)`.
   Auto mode fires the flash if it'd otherwise be ≥ 1 stop under, slower than the plain handheld limit, (auto ISO

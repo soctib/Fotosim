@@ -1,7 +1,6 @@
 import { highlightLimitStops, type Highlights } from './dynamicRange';
 import { exposureOffsetStops } from './exposure';
-import { CAMERA_LENSES } from '../data/cameraLenses';
-import { lensMaxAperture } from './lens';
+import { activeLens, lensMaxAperture } from './lens';
 import { flashFullOffsetStops, litOffsetStops, ttlPowerReductionStops } from './flash';
 import { cropFactor } from './optics';
 import { handheldLimitS, handheldLimitWithIsS } from './shake';
@@ -251,5 +250,5 @@ export function resolveMode(
 /** Widest aperture available: the phone's fixed one, or the lens limit at the current focal length. */
 export function maxApertureFor(settings: CameraSettings, sensor: Sensor): number {
   if (sensor.fixedAperture) return sensor.fixedAperture;
-  return lensMaxAperture(CAMERA_LENSES[settings.lensId], settings.focalLengthMm * cropFactor(sensor));
+  return lensMaxAperture(activeLens(sensor, settings.lensId), settings.focalLengthMm * cropFactor(sensor));
 }

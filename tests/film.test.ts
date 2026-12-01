@@ -11,7 +11,7 @@ import { initialState } from '../src/state/store';
 const cam = (patch: Partial<CameraSettings>): CameraSettings => {
   const sensorId = patch.sensorId ?? 'film35';
   const focal = focalOptions(SENSORS[sensorId]).find((o) => o.equivalentMm >= 50)!.realMm;
-  return { ...initialState.camera, lensId: 'fastZoom', focalLengthMm: focal, aperture: 8, ...patch, sensorId };
+  return { ...initialState.camera, lensId: 'theoretical', focalLengthMm: focal, aperture: 8, ...patch, sensorId };
 };
 const scene = { ...initialState.scene, lightPresetId: 'cloudy' };
 

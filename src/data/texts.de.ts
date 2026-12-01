@@ -34,10 +34,14 @@ export const de = {
     drum: 'Trommelscanner',
   },
 
-  cameraLenses: {
-    kit: 'Kit-Zoom (f/3.5–5.6)',
-    fastZoom: 'Profi-Zoom (f/2.8)',
-    prime: 'Lichtstarke Festbrennweite (f/1.4)',
+  /** A lens's name: focal range on this camera and widest aperture. */
+  lensName: '{range} f/{aperture}',
+  theoreticalLensName: 'Theoretisches {range} f/{aperture}',
+  lensGroups: {
+    kit: 'Günstige Zooms',
+    pro: 'Profi-Zooms',
+    prime: 'Festbrennweiten',
+    theoretical: 'Theoretisch – gibt es nicht',
   },
 
   modes: {
@@ -111,9 +115,13 @@ export const de = {
     sectionCamera: 'Kamera',
     sectionLens: 'Objektiv',
     cameraType: 'Kameratyp',
-    lensType: 'Objektivtyp',
+    lensType: 'Objektiv',
     scanner: 'Scan',
-    phoneLensHint: 'Beim Handy fest eingebaut.',
+    builtInLensHint: 'Fest eingebaut.',
+    /** Under the list while the theoretical lens is chosen. */
+    theoreticalLensHint: 'Dieses Objektiv kann niemand bauen: Es zeichnet überall perfekt scharf und deckt alle Brennweiten ab. Gut zum Ausprobieren.',
+    primeHint: 'Festbrennweite: zoomt nicht.',
+    zoomRangeHint: 'Dieses Objektiv: {range}',
     autofocus: 'Fokus nachführen',
     autofocusOff: 'Aus',
     autofocusHint: 'folgt {target} – zum Verstellen „Fokus nachführen“ ausschalten',
@@ -194,7 +202,7 @@ export const de = {
       film: 'Zeitenrad und Blendenring: „A“ überlässt den Wert der Kamera. Beide auf A = P, nur das Zeitenrad = Av, nur der Ring = Tv, keins = M. Das ASA-Fenster ist das ISO-Rad: Es muss zum eingelegten Film passen.',
       phone: 'Beim Handy ist die Blende fest. Zeit und ISO stellst du auf dem Display ein (seitlich ziehen), darunter wählst du die Kamera (0,5×, 1×, …) und den Blitz.',
       /** Appended for lenses without a zoom ring. */
-      prime: 'Festbrennweite: kein Zoomring – der Regler „Brennweite“ wechselt das Objektiv.',
+      prime: 'Festbrennweite: kein Zoomring.',
     },
     msg: {
       phoneDrag: 'Zum Verstellen seitlich ziehen.',
@@ -211,7 +219,6 @@ export const de = {
       flashOff: 'Blitz abgenommen.',
       tracking: 'Der Fokus folgt {target} – zum Drehen „Fokus nachführen“ ausschalten.',
       fixedAperture: 'Beim Handy ist die Blende fest.',
-      lensChange: 'Weiter zoomt dieses Objektiv nicht – jetzt steckt ein anderes an: {lens}.',
       filmIso: 'ISO-Rad (früher ASA): auf den eingelegten Film stellen, hier ISO {film}. Der Belichtungsmesser rechnet mit dem Wert am Rad – zum Verstellen seitlich ziehen.',
       dxIso: 'Die Kamera liest die ISO selbst von der Filmpatrone ab (DX-Code): ISO {iso}. Den Film wählst du unter „Film (ISO)“.',
       filmMode: 'Modus jetzt: {mode}',
@@ -320,8 +327,10 @@ export const de = {
       wideOpen: 'Am meisten kostet das Objektiv: So weit offen ({aperture}) zeichnet es am weichsten – ein, zwei Stufen abblenden hilft.',
       zoomEnd: 'Am meisten kostet das Objektiv: Am Ende seines Zoombereichs zeichnet es weicher – etwas zur Mitte hin zoomen hilft.',
       design: {
-        kit: 'Am meisten kostet das Objektiv: Mehr gibt das Kit-Zoom nicht her – Profi-Zoom und Festbrennweite zeichnen schärfer.',
-        fastZoom: 'Am meisten kostet das Objektiv: Mehr gibt dieses Zoom nicht her – eine Festbrennweite zeichnet schärfer.',
+        builtIn: 'Am meisten kostet das Objektiv: Mehr gibt das eingebaute Zoom nicht her – ein größerer Sensor mit einem besseren Objektiv zeichnet schärfer.',
+        kit: 'Am meisten kostet das Objektiv: Mehr gibt dieses günstige Zoom nicht her – Profi-Zooms und Festbrennweiten zeichnen schärfer.',
+        pro: 'Am meisten kostet das Objektiv: Mehr gibt dieses Zoom nicht her – eine Festbrennweite zeichnet schärfer.',
+        theoretical: 'Am meisten kostet das Objektiv.',
         prime:
           'Am meisten kostet das Objektiv – und mehr gibt kein Objektiv her: Der {medium} löst feiner auf, als selbst sehr gute Objektive zeichnen. Bei so hoher Auflösung ist das normal.',
       },
@@ -441,7 +450,6 @@ export const de = {
     builtIn: 'eingebaut',
     used: 'gebraucht',
     intro: 'Grobe Preise für das, was du gerade eingestellt hast – nur Größenordnungen.',
-    lensEquivalent: 'Brennweiten als Kleinbild-Äquivalent.',
     usedNote: 'Gibt es nur noch gebraucht – die Preise schwanken stark.',
     filmNote: 'Dazu kommt jeder Film: mit Entwicklung und Scan etwa {min}–{max} € für {frames} Bilder, also rund {perFrame} € pro Bild.',
     mediumFormatFilmNote: 'Zooms und sehr lichtstarke Objektive gibt es für Mittelformat-Film kaum – der Preis gilt fürs Nächstbeste.',
@@ -461,24 +469,8 @@ export const de = {
       mf66: 'z.B. Yashica Mat, Hasselblad 500C/M, Rolleiflex',
       mf67: 'z.B. Pentax 67, Mamiya RZ67, Mamiya 7',
     },
-    lenses: {
-      wideZoomBudget: 'Weitwinkel-Zoom (z.B. 16–35 mm f/4)',
-      kitZoom: 'Kit-Zoom (z.B. 28–85 mm f/3.5–5.6)',
-      teleZoomBudget: 'Telezoom 70–300 mm (günstig)',
-      superTele: 'Supertele-Zoom 150–600 mm',
-      wideZoom28: 'Weitwinkel-Zoom 14–24 mm f/2.8',
-      standardZoom28: 'Standardzoom 24–70 mm f/2.8',
-      teleZoom28: 'Telezoom 70–200 mm f/2.8',
-      teleZoom300_28: 'Telezoom 120–300 mm f/2.8',
-      superTeleZoom28: 'Supertele-Zoom 200–500 mm f/2.8',
-      tele300: 'Lichtstarkes Tele 300 mm f/2.8',
-      fastTele: 'Lichtstarkes Supertele (z.B. 400 mm f/2.8)',
-      widePrime: 'Weitwinkel-Festbrennweite 14–20 mm f/1.4',
-      prime35: 'Festbrennweite 24–35 mm f/1.4',
-      prime50: 'Festbrennweite 50 mm f/1.4',
-      prime85: 'Porträt-Festbrennweite 85 mm f/1.4',
-      prime135: 'Tele-Festbrennweite 105–135 mm f/1.4–1.8',
-    },
+    theoretical: 'theoretisch, nicht erhältlich',
+    free: '0 €',
     tripodFor: {
       phone: 'kleines Stativ mit Handyhalter',
       camera: 'vom Reisestativ bis zum stabilen Karbon-Stativ',
@@ -527,7 +519,7 @@ export const de = {
   info: {
     sensor:
       'Der Kameratyp steht für die Sensor- oder Filmgröße. Ein größerer Sensor sammelt mehr Licht: weniger Rauschen und bei gleicher Blende weniger Schärfentiefe, aber dieselbe Belichtungszeit. Faustregel: Brennweite und Blende mal Cropfaktor ergeben den Kleinbild-Wert; f/1.8 am iPhone XR wirkt wie f/11 an Vollformat.',
-    lens: 'Das Objektiv legt fest, wie weit die Blende aufgeht. Das Kit-Zoom aus dem Kamera-Set ist günstig, aber lichtschwach – gerade am langen Ende. Lichtstarke Objektive (kleine Blendenzahl) kosten mehr, lassen mehr Licht herein und machen den Hintergrund unschärfer. Gerade: größte Blende {maxAperture}.',
+    lens: 'Das Objektiv legt fest, wie weit die Blende aufgeht. Zooms decken einen Bereich ab, Festbrennweiten nur eine Brennweite – dafür sind sie lichtstärker und schärfer. Günstige Zooms sind lichtschwach, gerade am langen Ende. Lichtstarke Objektive (kleine Blendenzahl) kosten mehr, lassen mehr Licht herein und machen den Hintergrund unschärfer. Gerade: größte Blende {maxAperture}.',
     focalLength:
       'Die Brennweite bestimmt den Bildausschnitt. Angegeben ist die echte Brennweite und in Klammern, was sie an Kleinbild entspricht. Lange Brennweiten verwackeln leichter.',
     digitalZoom:

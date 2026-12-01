@@ -47,6 +47,8 @@ export interface Sensor {
    * length picks one (see activeSensor()); widthMm/heightMm/fixedAperture above are the main camera's.
    */
   phoneCameras?: PhoneCamera[];
+  /** Compacts: the built-in zoom (the chosen lens doesn't apply). */
+  builtInLens?: BuiltInLens;
   /** Digital cameras: pixel count of a representative body (MP). Phones: per module; film: the scanner decides. */
   megapixels?: number;
   /** Built-in lens blur (µm); phones get it per module from activeSensor(). */
@@ -73,16 +75,33 @@ export interface PhoneCamera {
   dynamicRangeStops: number;
 }
 
-export type LensId = 'kit' | 'fastZoom' | 'prime';
+export type LensId =
+  | 'kit28_70'
+  | 'wide16_35'
+  | 'tele70_300'
+  | 'tele100_400'
+  | 'pro14_24'
+  | 'pro24_70'
+  | 'pro70_200'
+  | 'prime20'
+  | 'prime35'
+  | 'prime50'
+  | 'prime85'
+  | 'prime135'
+  | 'prime300'
+  | 'prime400'
+  | 'theoretical';
 
-/** Interchangeable lens class; limits the widest aperture. Focal range is given as full-frame equivalent. */
-export interface CameraLens {
-  id: LensId;
-  /** Zooms move continuously across the focal range; primes only offer the common steps. */
-  zoom: boolean;
-  /** Widest aperture at the wide end (≤ wideEqMm) and at the long end (≥ teleEqMm); log-interpolated between. */
+/** What a lens is built for (how sharp it draws): cheap zoom, f/2.8 zoom, prime – or the one that can't exist. */
+export type LensClass = 'kit' | 'pro' | 'prime' | 'theoretical';
+
+/** A lens's optics: focal range (full-frame equivalent), widest aperture and sharpness. */
+export interface BuiltInLens {
+  cls: LensClass;
+  /** Widest aperture at the wide and at the long end; log-interpolated between. */
   maxApertureWide: number;
   maxApertureTele: number;
+  /** Focal range in full-frame equivalents; equal for primes. */
   wideEqMm: number;
   teleEqMm: number;
   /**
@@ -91,6 +110,11 @@ export interface CameraLens {
    */
   bestUm: number;
   wideOpenUm: number;
+}
+
+/** A lens to choose on interchangeable-lens cameras. */
+export interface CameraLens extends BuiltInLens {
+  id: LensId;
 }
 
 /** How film negatives become files. */

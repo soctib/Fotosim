@@ -7,7 +7,7 @@ import type { CameraSettings, Scene } from '../src/model/types';
 import { initialState } from '../src/state/store';
 
 // Fast lens so tests aren't limited by the aperture; lens limits are tested in lens.test.ts.
-const base: CameraSettings = { ...initialState.camera, sensorId: 'fullFrame', lensId: 'prime', focalLengthMm: 50 };
+const base: CameraSettings = { ...initialState.camera, sensorId: 'fullFrame', lensId: 'prime50', focalLengthMm: 50 };
 const ff = SENSORS.fullFrame;
 
 describe('modes', () => {
@@ -39,7 +39,7 @@ describe('modes', () => {
   });
 
   it('auto mode fires the flash in a dark room and not in the sun', () => {
-    expect(resolveMode({ ...base, lensId: 'kit', mode: 'auto' }, ff, 3).settings.flashOn).toBe(true);
+    expect(resolveMode({ ...base, lensId: 'kit28_70', mode: 'auto' }, ff, 3).settings.flashOn).toBe(true);
     expect(resolveMode({ ...base, mode: 'auto', flashOn: true }, ff, 15).settings.flashOn).toBe(false);
   });
 
@@ -78,7 +78,7 @@ describe('modes', () => {
       expect(r.settings.shutterS).toBeLessThan(FLASH_SYNC_S); // not capped at the sync speed
     }
     // Digital auto mode still flashes once it would need ISO 1600 on its own.
-    expect(resolveMode({ ...base, lensId: 'kit', mode: 'auto' }, ff, 5).settings.flashOn).toBe(true);
+    expect(resolveMode({ ...base, lensId: 'kit28_70', mode: 'auto' }, ff, 5).settings.flashOn).toBe(true);
   });
 
   it('phones keep their fixed aperture in every mode', () => {
@@ -104,7 +104,7 @@ describe('derive', () => {
 
   it('with flash in candle light, near people are lit and the background stays darker', () => {
     const d = derive(
-      { ...base, lensId: 'kit', mode: 'auto' },
+      { ...base, lensId: 'kit28_70', mode: 'auto' },
       { ...scene, lightPresetId: 'candle' },
     );
     expect(d.settings.flashOn).toBe(true);

@@ -29,7 +29,7 @@ const BASE: CameraSettings = {
 const SUN: Scene = { ...initialState.scene, lightPresetId: 'sun' };
 const eq = (sensorId: SensorId, eqMm: number) => eqMm / cropFactor(SENSORS[sensorId]);
 const res = (c: Partial<CameraSettings>, scene = SUN) => derive({ ...BASE, ...c }, scene).resolution;
-const ff = (aperture: number, lensId: CameraSettings['lensId'] = 'prime', eqMm = 50, sensorId: SensorId = 'fullFrame') =>
+const ff = (aperture: number, lensId: CameraSettings['lensId'] = 'prime50', eqMm = 50, sensorId: SensorId = 'fullFrame') =>
   res({ sensorId, lensId, focalLengthMm: eq(sensorId, eqMm), aperture });
 
 describe('effectiveResolution()', () => {
@@ -103,7 +103,7 @@ describe('budget: share of the ceiling reached, and what each factor costs', () 
   });
 
   it('45 MP full frame with the default zoom at f/4.5: lens and diffraction cost about as much as each other', () => {
-    const r = res({ sensorId: 'fullFramePro', lensId: 'fastZoom', focalLengthMm: 50, aperture: 4.5 });
+    const r = res({ sensorId: 'fullFramePro', lensId: 'pro24_70', focalLengthMm: 50, aperture: 4.5 });
     expect(r.ceilingMp).toBeCloseTo(45 / 1.21, 0);
     expect(r.reached).toBeGreaterThan(0.5);
     expect(r.reached).toBeLessThan(0.7);
@@ -117,28 +117,28 @@ describe('contributions', () => {
   });
 
   it('a lens is softest wide open and at the ends of a zoom', () => {
-    const kit = CAMERA_LENSES.kit;
+    const kit = CAMERA_LENSES.kit28_70;
     expect(lensBlurUm(kit, 50, 4.5, 1)).toBeGreaterThan(lensBlurUm(kit, 50, 9, 1));
-    expect(lensBlurUm(kit, 85, 11, 1)).toBeGreaterThan(lensBlurUm(kit, 50, 11, 1));
+    expect(lensBlurUm(kit, 70, 11, 1)).toBeGreaterThan(lensBlurUm(kit, 45, 11, 1));
     // Stopped far down only the residual is left.
-    expect(lensBlurUm(CAMERA_LENSES.prime, 50, 16, 1)).toBeCloseTo(CAMERA_LENSES.prime.bestUm, 1);
-    expect(lensBlurUm(CAMERA_LENSES.prime, 50, 5.6, 0.5)).toBeCloseTo(lensBlurUm(CAMERA_LENSES.prime, 50, 5.6, 1) / 2, 10);
+    expect(lensBlurUm(CAMERA_LENSES.prime50, 50, 16, 1)).toBeCloseTo(CAMERA_LENSES.prime50.bestUm, 1);
+    expect(lensBlurUm(CAMERA_LENSES.prime50, 50, 5.6, 0.5)).toBeCloseTo(lensBlurUm(CAMERA_LENSES.prime50, 50, 5.6, 1) / 2, 10);
   });
 
   it('names what would make the lens sharper: stopping down, zooming back, or only a better lens', () => {
-    const { kit, fastZoom, prime } = CAMERA_LENSES;
+    const { kit28_70: kit, pro24_70: proZoom, pro70_200: proTele, prime50: prime } = CAMERA_LENSES;
     expect(lensBlurCause(kit, 50, 4.5)).toBe('wideOpen');
-    expect(lensBlurCause(fastZoom, 200, 8)).toBe('zoomEnd');
-    expect(lensBlurCause(fastZoom, 24, 8)).toBe('zoomEnd');
-    expect(lensBlurCause(fastZoom, 50, 4.5)).toBe('design');
-    expect(lensBlurCause(kit, 50, 11)).toBe('design');
+    expect(lensBlurCause(proTele, 200, 8)).toBe('zoomEnd');
+    expect(lensBlurCause(proZoom, 24, 8)).toBe('zoomEnd');
+    expect(lensBlurCause(proZoom, 42, 4.5)).toBe('design');
+    expect(lensBlurCause(kit, 45, 11)).toBe('design');
     expect(lensBlurCause(prime, 50, 1.4)).toBe('wideOpen');
     expect(lensBlurCause(prime, 50, 5.6)).toBe('design');
   });
 
   it('derive() names the lens cause for camera lenses, not for phones', () => {
     const d = (c: Partial<CameraSettings>) => derive({ ...BASE, ...c }, SUN);
-    expect(d({ sensorId: 'fullFrame', lensId: 'prime', focalLengthMm: 50, aperture: 1.4 }).lensCause).toBe('wideOpen');
+    expect(d({ sensorId: 'fullFrame', lensId: 'prime50', focalLengthMm: 50, aperture: 1.4 }).lensCause).toBe('wideOpen');
     expect(d({ sensorId: 'iphoneXR', focalLengthMm: focalOptions(SENSORS.iphoneXR)[0].realMm }).lensCause).toBeNull();
   });
 
@@ -178,7 +178,7 @@ describe('calibration (subject in focus, tripod, sun)', () => {
   it('diffraction takes over around f/11 on 24 MP, around f/8 on 45 MP', () => {
     expect(ff(8).bottleneck).toBe('pixels');
     expect(ff(11).bottleneck).toBe('diffraction');
-    const pro = (n: number) => ff(n, 'prime', 50, 'fullFramePro');
+    const pro = (n: number) => ff(n, 'prime50', 50, 'fullFramePro');
     expect(pro(5.6).bottleneck).toBe('pixels');
     expect(pro(8).bottleneck).toBe('diffraction');
     // More pixels still win at moderate apertures.
@@ -186,11 +186,11 @@ describe('calibration (subject in focus, tripod, sun)', () => {
   });
 
   it('a kit zoom wide open is clearly below a prime at the same aperture; two stops down they are close', () => {
-    const kitOpen = ff(5.6, 'kit', 85);
-    const primeSame = ff(5.6, 'prime', 85);
+    const kitOpen = ff(5.6, 'kit28_70', 70);
+    const primeSame = ff(5.6, 'prime50', 70);
     expect(kitOpen.bottleneck).toBe('lens');
     expect(kitOpen.effectiveMp).toBeLessThan(primeSame.effectiveMp * 0.7);
-    expect(ff(11, 'kit', 85).effectiveMp).toBeGreaterThan(ff(11, 'prime', 85).effectiveMp * 0.8);
+    expect(ff(11, 'kit28_70', 70).effectiveMp).toBeGreaterThan(ff(11, 'prime50', 70).effectiveMp * 0.8);
   });
 
   it('iPhone XR in daylight: about 4–7 of its 12 MP', () => {
@@ -215,7 +215,7 @@ describe('calibration (subject in focus, tripod, sun)', () => {
   });
 
   it('35 mm ISO 400 film: a lab scan limits it to a few MP; a film scanner leaves the film as the limit', () => {
-    const film = (scanner: CameraSettings['scanner']) => res({ sensorId: 'film35', lensId: 'prime', focalLengthMm: 50, aperture: 5.6, iso: 400, scanner });
+    const film = (scanner: CameraSettings['scanner']) => res({ sensorId: 'film35', lensId: 'prime50', focalLengthMm: 50, aperture: 5.6, iso: 400, scanner });
     const lab = film('lab');
     expect(lab.bottleneck).toBe('scanner');
     expect(lab.nominalMp).toBeGreaterThan(5.5);
@@ -229,16 +229,23 @@ describe('calibration (subject in focus, tripod, sun)', () => {
   });
 
   it('6×7 film with a film scanner is well above any 35 mm result', () => {
-    const mf = res({ sensorId: 'mf67', lensId: 'prime', focalLengthMm: eq('mf67', 50), aperture: 8, iso: 400, scanner: 'filmScanner' });
-    const drum35 = res({ sensorId: 'film35', lensId: 'prime', focalLengthMm: 50, aperture: 5.6, iso: 400, scanner: 'drum' });
+    const mf = res({ sensorId: 'mf67', lensId: 'prime50', focalLengthMm: eq('mf67', 50), aperture: 8, iso: 400, scanner: 'filmScanner' });
+    const drum35 = res({ sensorId: 'film35', lensId: 'prime50', focalLengthMm: 50, aperture: 5.6, iso: 400, scanner: 'drum' });
     expect(mf.effectiveMp).toBeGreaterThan(2 * drum35.effectiveMp);
   });
 
   it('defocus, movement and shake show up when they happen', () => {
     // Focused on person 2, person 1 is the subject no more – focus manually in front of person 1 instead.
-    expect(res({ afTarget: null, focusDistanceM: 2, aperture: 1.4, lensId: 'prime', sensorId: 'fullFrame', focalLengthMm: 50 }).bottleneck).toBe('defocus');
+    expect(res({ afTarget: null, focusDistanceM: 2, aperture: 1.4, lensId: 'prime50', sensorId: 'fullFrame', focalLengthMm: 50 }).bottleneck).toBe('defocus');
     const running: Scene = { ...SUN, elements: SUN.elements.map((e) => (e.id === 'person1' ? { ...e, motion: 'run' } : e)) };
     expect(res({ sensorId: 'fullFrame', shutterS: 1 / 60 }, running).bottleneck).toBe('motion');
-    expect(res({ sensorId: 'fullFrame', lensId: 'prime', aperture: 5.6, focalLengthMm: 50, motion: 'still', stabilized: false, shutterS: 1 / 8 }).bottleneck).toBe('shake');
+    expect(res({ sensorId: 'fullFrame', lensId: 'prime50', aperture: 5.6, focalLengthMm: 50, motion: 'still', stabilized: false, shutterS: 1 / 8 }).bottleneck).toBe('shake');
+  });
+});
+
+describe('the theoretical lens', () => {
+  it('adds no blur of its own, at any focal length', () => {
+    for (const eqMm of [14, 85, 400]) expect(lensBlurUm(CAMERA_LENSES.theoretical, eqMm, 2.8, 1)).toBe(0);
+    expect(ff(2.8, 'theoretical', 400).losses.map((l) => l.factor)).not.toContain('lens');
   });
 });

@@ -29,7 +29,7 @@ describe('stop lists', () => {
 describe('Av with ⅓-stop shutter and ISO', () => {
   it('meters within ±0.2 stops at every selectable aperture in daylight', () => {
     for (const aperture of APERTURES) {
-      const camera = { ...initialState.camera, lensId: 'prime' as const, mode: 'Av' as const, aperture };
+      const camera = { ...initialState.camera, lensId: 'prime50' as const, mode: 'Av' as const, aperture };
       const { settings: s } = resolveMode(camera, SENSORS.apsc, 13);
       const offset = 13 - (Math.log2((s.aperture * s.aperture) / s.shutterS) - Math.log2(s.iso / 100));
       expect(Math.abs(offset), `f/${aperture}`).toBeLessThan(0.2);

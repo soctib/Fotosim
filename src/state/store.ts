@@ -29,10 +29,10 @@ export interface AppState {
 export const initialState: AppState = {
   camera: {
     sensorId: 'apsc',
-    lensId: 'kit',
-    // Start on a slider step (≙ 50 mm KB) so the control and the physics agree.
+    lensId: 'pro24_70',
+    // ≙ 50 mm KB
     focalLengthMm: focalOptions(SENSORS.apsc).find((o) => o.equivalentMm === 50)!.realMm,
-    aperture: 4.5, // widest the default kit zoom offers at 50 mm KB
+    aperture: 4.5,
     shutterS: 1 / 125,
     iso: 100,
     autoIso: true,

@@ -1,3 +1,4 @@
+import { COMPACT_LENS } from './cameraLenses';
 import type { PhoneCamera, Sensor, SensorId } from '../model/types';
 
 // Approximate dimensions. Display names live in data/texts.*.ts.
@@ -60,7 +61,7 @@ export const SENSORS: Record<SensorId, Sensor> = {
   iphone15ProMax: phone('iphone15ProMax', IPHONE_15_PRO_MAX_CAMERAS, 1, 2.5),
   fairphone5: phone('fairphone5', FAIRPHONE_5_CAMERAS, 1, 1.5),
   // Pixel counts: one representative body per type (see texts.costs.examples).
-  oneInch: { id: 'oneInch', widthMm: 13.2, heightMm: 8.8, flashGuideNumber: 6, megapixels: 20, dynamicRangeStops: 12 },
+  oneInch: { id: 'oneInch', widthMm: 13.2, heightMm: 8.8, flashGuideNumber: 6, megapixels: 20, dynamicRangeStops: 12, builtInLens: COMPACT_LENS },
   mft: { id: 'mft', widthMm: 17.3, heightMm: 13, flashGuideNumber: 10, megapixels: 20, dynamicRangeStops: 12 },
   apsc: { id: 'apsc', widthMm: 23.5, heightMm: 15.6, flashGuideNumber: 12, megapixels: 24, dynamicRangeStops: 13.5 },
   // Mid-range full frame (Nikon Z5, Canon R6 II: 24 MP; Sony A7 IV: 33 MP).

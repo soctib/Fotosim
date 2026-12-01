@@ -22,6 +22,16 @@ describe('parseState', () => {
     expect(parseState('{}', initialState)).toBeNull();
   });
 
+  it('saves from before explicit lenses get the matching lens, and focal lengths the lens has', () => {
+    const load = (camera: object) => parseState(JSON.stringify({ ...changed, camera: { ...changed.camera, ...camera } }), initialState)!.camera;
+    expect(load({ lensId: 'kit', focalLengthMm: 200 })).toMatchObject({ lensId: 'tele70_300', focalLengthMm: 200 });
+    expect(load({ lensId: 'fastZoom', focalLengthMm: 300 })).toMatchObject({ lensId: 'theoretical', focalLengthMm: 300 });
+    const prime = load({ lensId: 'prime', focalLengthMm: 70 });
+    expect(prime.lensId).toBe('prime85');
+    expect(prime.focalLengthMm).toBeCloseTo(85, 6);
+    expect(load({ lensId: 'macro' })).toEqual(initialState.camera);
+  });
+
   it('drops unknown fields', () => {
     const extra = { ...changed, camera: { ...changed.camera, old: 1 }, junk: true };
     expect(parseState(JSON.stringify(extra), initialState)).toEqual(changed);

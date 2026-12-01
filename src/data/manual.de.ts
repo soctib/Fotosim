@@ -85,7 +85,7 @@ export const PARTS: Record<PartId, ManualEntry> = {
   },
   costs: {
     label: t.costs.title,
-    text: `Aufklappbarer Kasten ${q(t.costs.title)}: grobe Preise für die eingestellte Ausrüstung – Kamera bzw. Handy (mit Beispielmodellen), ein passendes Objektiv zur Brennweite, ein Stativ, wenn ${q(t.controls.cameraMotion)} auf ${q(t.motion.camera.frozen)} steht, und die Summe. Film: dazu Kosten pro Rolle und Bild. Nicht im vereinfachten Modus.`,
+    text: `Aufklappbarer Kasten ${q(t.costs.title)}: grobe Preise für die eingestellte Ausrüstung – Kamera bzw. Handy (mit Beispielmodellen), das gewählte Objektiv, ein Stativ, wenn ${q(t.controls.cameraMotion)} auf ${q(t.motion.camera.frozen)} steht, und die Summe. Film: dazu Kosten pro Rolle und Bild. Nicht im vereinfachten Modus.`,
   },
 };
 
@@ -137,12 +137,12 @@ export const CONTROLS: Record<ControlId, ManualEntry> = {
   },
   lens: {
     label: t.controls.lensType,
-    text: `Auswahlliste oben in der Tafel ${q(t.controls.sectionLens)}: ${Object.values(t.cameraLenses).map(q).join(', ')}. Legt fest, wie weit die Blende aufgeht und wie scharf das Objektiv zeichnet. Bei Handys und der Kompaktkamera fest eingebaut (${q(t.controls.phoneLensHint)}).`,
+    text: `Auswahlliste oben in der Tafel ${q(t.controls.sectionLens)}: Gruppen ${Object.values(t.lensGroups).map(q).join(', ')}; die Namen nennen Brennweite an dieser Kamera, Lichtstärke und Kleinbild-Entsprechung. Legt fest, welche Brennweiten gehen, wie weit die Blende aufgeht und wie scharf das Objektiv zeichnet. Das theoretische 14–400 mm f/2.8 gibt es nicht: perfekt scharf, 0 €, zum Ausprobieren und im vereinfachten Modus fest. Bei Handys und der Kompaktkamera fest eingebaut (${q(t.controls.builtInLensHint)}).`,
     fields: ['camera.lensId'],
   },
   focalLength: {
     label: t.controls.focalLength,
-    text: `Schieberegler; Anzeige als echte Brennweite und Kleinbild-Entsprechung, z.B. ${q('50 mm (≙ 76 mm KB)')}. Bestimmt den Bildausschnitt; lang = enger Ausschnitt, mehr Verwacklung, weniger Schärfentiefe bei gleichem Abstand. Bei Handys wählt er eine der eingebauten Kameras (0,5×, 1×, 5×), jede mit eigenem Sensor und fester Blende. Bei Festbrennweiten wechselt er das Objektiv.`,
+    text: `Schieberegler; Anzeige als echte Brennweite und Kleinbild-Entsprechung, z.B. ${q('50 mm (≙ 76 mm KB)')}. Bestimmt den Bildausschnitt; lang = enger Ausschnitt, mehr Verwacklung, weniger Schärfentiefe bei gleichem Abstand. Bei Handys wählt er eine der eingebauten Kameras (0,5×, 1×, 5×), jede mit eigenem Sensor und fester Blende. Der Regler reicht so weit wie das Objektiv (Hinweis darunter); bei Festbrennweiten ist er gesperrt (${q(t.controls.primeHint)}). Für andere Brennweiten das Objektiv wechseln.`,
     fields: ['camera.focalLengthMm'],
   },
   digitalZoom: {
@@ -221,12 +221,12 @@ export const SECTIONS: { title: string; text: string }[] = [
 
 Fokus und Entfernungen ändert man hier im Diagramm (Fokuslinie, Figuren ziehen) oder durch Antippen im Kamerabild – es gibt keinen Fokusregler.
 
-${q(t.allSettings)} einschalten zeigt alles: Balken, Kasten ${q(t.outputSize.title)}, Szene, Kamera von oben bzw. alle Regler, Kosten. Die Einstellungen bleiben dabei, wie sie sind. Wieder ausschalten setzt die vereinfachte Ausgangslage (Bildwinkel und Blende bleiben).`,
+${q(t.allSettings)} einschalten zeigt alles: Balken, Kasten ${q(t.outputSize.title)}, Szene, Kamera von oben bzw. alle Regler, Kosten. Die Einstellungen bleiben dabei, wie sie sind; nur das theoretische Objektiv wird durch ein passendes echtes Zoom ersetzt. Wieder ausschalten setzt die vereinfachte Ausgangslage (Bildwinkel und Blende bleiben).`,
   },
   {
     title: 'Bedienung: Kamera von oben',
     text: `Mit ${q(t.camera.viewSwitch)} = ${q(t.camera.viewCamera)} (Standard) ist die Kamera von oben gezeichnet, das Objektiv maßstäblich. In dieser Ansicht fehlen die Regler für Modus, Blende, Zeit, ISO, Auto-ISO, Blitz und Fokus; Auswahllisten, Brennweite, Digitalzoom, Stabilisator, ${q(t.controls.cameraMotion)} und ${q(t.controls.autofocus)} bleiben. Unter der Zeichnung steht eine Zeile, was die Räder im aktuellen Modus tun, eine Vorderansicht mit der Blendenöffnung und kurze Meldungen.
-- **Digitale Kameras und moderne Filmkamera**: ${q(t.camera.labels.mode)} (antippen oder drehen), Display oben mit Zeit, Blende, ISO (Werte im Display lassen sich auch ziehen), ${q(t.camera.labels.front)} und ${q(t.camera.labels.rear)} (seitlich ziehen). Av: beide Räder = Blende. Tv: beide = Zeit. M: hinten Zeit, vorn Blende, im Display ein Belichtungsbalken −2…+2. P: das hintere Rad verschiebt das Programm (andere Kombination, gleiche Helligkeit). A: Räder ohne Funktion. ${q(t.camera.labels.iso)} drücken, dann ein Rad drehen, nochmal drücken zum Beenden. Blitzschuh antippen steckt den Blitz auf oder ab. ${q(t.camera.labels.zoom)} und ${q(t.camera.labels.focus)} am Objektiv seitlich ziehen; über das Ende des Zoombereichs hinaus wird das nächste Objektiv angesetzt.
+- **Digitale Kameras und moderne Filmkamera**: ${q(t.camera.labels.mode)} (antippen oder drehen), Display oben mit Zeit, Blende, ISO (Werte im Display lassen sich auch ziehen), ${q(t.camera.labels.front)} und ${q(t.camera.labels.rear)} (seitlich ziehen). Av: beide Räder = Blende. Tv: beide = Zeit. M: hinten Zeit, vorn Blende, im Display ein Belichtungsbalken −2…+2. P: das hintere Rad verschiebt das Programm (andere Kombination, gleiche Helligkeit). A: Räder ohne Funktion. ${q(t.camera.labels.iso)} drücken, dann ein Rad drehen, nochmal drücken zum Beenden. Blitzschuh antippen steckt den Blitz auf oder ab. ${q(t.camera.labels.zoom)} und ${q(t.camera.labels.focus)} am Objektiv seitlich ziehen; am Ende des Zoombereichs ist Schluss.
 - **Kompaktkamera**: wie oben, Einstellring am Objektiv statt vorderem Rad, Klappblitz, das Objektiv zum Zoomen ziehen.
 - **Handy**: von oben mit Kamerabuckel, darunter ein Display wie der Pro-Modus einer Kamera-App: Zeit, Blende (fest), ISO – Zeit und ISO seitlich ziehen –, Knöpfe für die eingebauten Kameras (0,5×, 1×, 5×) und für den Blitz.
 - **Klassische Filmkameras** (Kleinbild klassisch, 6×4,5, 6×6, 6×7): kein Modusrad, kein Display. ${q(t.camera.labels.speed)} und ${q(t.camera.labels.aperture)}, beide mit Stellung „A“: beide auf A = P, nur das Zeitenrad auf A = Av, nur der Ring = Tv, keins = M. Das ${q(t.camera.labels.filmIso)} muss zum eingelegten Film passen. Daneben der Blick durch den Sucher mit roten Leuchtziffern und Zeigerbelichtungsmesser (zeigt, was die Kamera glaubt).
@@ -246,7 +246,7 @@ Gesperrte Regler zeigen ${q(t.controls.autoSetHint)}. Welche Werte die Kamera ge
     title: 'Handy, Kamera, Film',
     text: `- **Handy**: Blende fest, Objektiv eingebaut, Brennweite = Wahl der eingebauten Kamera, Blitz als LED, sehr kurze Zeiten möglich. Rechnet mehrere Bilder zusammen (weniger Rauschen, HDR gegen ausgebrannten Himmel), filtert aber Details weg.
 - **Kompaktkamera (1 Zoll)**: Objektiv eingebaut, sonst wie eine Kamera.
-- **Systemkameras** (MFT, APS-C, Vollformat, Mittelformat digital): Objektivtyp wählbar.
+- **Systemkameras** (MFT, APS-C, Vollformat, Mittelformat digital): Objektiv wählbar, wie auch bei Filmkameras.
 - **Film**: ${q(t.controls.film)} statt ISO-Wahl, ${q(t.controls.isoDial)} (außer DX), ${q(t.controls.scanner)}, kein Auto-ISO. Filmkorn statt Rauschen, verzeiht Überbelichtung um etwa fünf Stufen. Klassische Kameras haben kurze Höchstzeiten (1/1000 s, 6×6 1/500 s).`,
   },
   {

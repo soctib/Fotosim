@@ -36,11 +36,11 @@ describe('derive() layout and gear', () => {
     expect(bg.heightFractionPerM).toBeLessThan(p1.heightFractionPerM);
   });
 
-  it('prices the lens by framing, so a normal prime is a normal prime on every sensor', () => {
+  it('names the chosen lens, whatever the sensor', () => {
     for (const sensorId of ['mft', 'apsc', 'fullFrame', 'mf67'] as const) {
       const crop = cropFactor(SENSORS[sensorId]);
-      const d = derive({ ...initialState.camera, sensorId, lensId: 'prime', focalLengthMm: 50 / crop }, initialState.scene);
-      expect(d.costs.lens?.kind, sensorId).toBe('prime50');
+      const d = derive({ ...initialState.camera, sensorId, lensId: 'prime50', focalLengthMm: 50 / crop }, initialState.scene);
+      expect(d.costs.lens?.id, sensorId).toBe('prime50');
     }
   });
 
@@ -70,7 +70,7 @@ describe('derive().blurFractionAt', () => {
   });
 
   it('85 mm f/1.4 at 0.8 m: nose sharp, eyes 3 cm behind clearly blurred', () => {
-    const cam = { ...initialState.camera, sensorId: 'fullFrame' as const, lensId: 'prime' as const, focalLengthMm: 85, aperture: 1.4, focusDistanceM: 0.77 };
+    const cam = { ...initialState.camera, sensorId: 'fullFrame' as const, lensId: 'prime85' as const, focalLengthMm: 85, aperture: 1.4, focusDistanceM: 0.77 };
     const d = derive(cam, initialState.scene);
     expect(d.blurAt(0.77)).toBeCloseTo(0, 10);
     expect(d.blurAt(0.8)).toBeGreaterThan(3); // eyes: several times the "sharp" limit
@@ -78,7 +78,7 @@ describe('derive().blurFractionAt', () => {
 });
 
 describe('derive().autoIsoCapped', () => {
-  const tv = { ...initialState.camera, mode: 'Tv' as const, shutterS: 1 / 60, autoIso: true };
+  const tv = { ...initialState.camera, lensId: 'kit28_70' as const, mode: 'Tv' as const, shutterS: 1 / 60, autoIso: true };
   const scene = (lightPresetId: string) => ({ ...initialState.scene, lightPresetId });
 
   it('names the limit when auto ISO is maxed out and the subject is still too dark', () => {

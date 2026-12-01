@@ -76,7 +76,7 @@ function because(d: Derived): string {
       ? tr.becauseDiffractionPhone
       : r.mainLoss === 'lens' && d.lensCause
         ? d.lensCause === 'design'
-          ? tr.becauseLens.design[d.settings.lensId]
+          ? tr.becauseLens.design[d.sensor.builtInLens || !d.lens ? 'builtIn' : d.lens.cls]
           : tr.becauseLens[d.lensCause]
         : tr.because[r.mainLoss ?? r.base];
   return fill(text, { aperture: formatAperture(d.settings.aperture), medium: tr.medium[r.base] });

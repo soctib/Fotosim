@@ -602,6 +602,9 @@ header {
 .control select {
   font: inherit;
   padding: 4px;
+  /* Long names (lenses with their full-frame equivalent) are cut off rather than widening the column. */
+  min-width: 0;
+  width: 100%;
 }
 
 .panel h3 {
@@ -1738,6 +1741,8 @@ header {
 .cam .ln { fill: var(--cam-lens); stroke: var(--cam-edge); stroke-width: 0.4; }
 .cam .ln2 { fill: var(--cam-lens2); stroke: var(--cam-edge); stroke-width: 0.4; }
 .cam .rg { fill: var(--cam-ring); stroke: var(--cam-edge); stroke-width: 0.4; }
+.cam .theoretical .ln, .cam .theoretical .mt { fill-opacity: 0.25; stroke: var(--accent); stroke-width: 0.6; stroke-dasharray: 2.5 1.5; }
+.cam .theoretical .cyl { opacity: 0.3; }
 .cam .rib { stroke: var(--cam-rib); }
 .cam .tk { stroke: var(--cam-mark); stroke-width: 0.35; }
 .cam .tm { fill: var(--cam-mark); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-weight: 600; }

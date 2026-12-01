@@ -5,7 +5,7 @@ import { SENSORS } from '../src/data/sensors';
 import type { CameraSettings } from '../src/model/types';
 import { initialState } from '../src/state/store';
 
-const cam: CameraSettings = { ...initialState.camera, sensorId: 'fullFrame', lensId: 'prime', focalLengthMm: 50, aperture: 2.8, mode: 'M', autoIso: false, iso: 400, shutterS: 1 / 250, afTarget: 'person1' };
+const cam: CameraSettings = { ...initialState.camera, sensorId: 'fullFrame', lensId: 'prime50', focalLengthMm: 50, aperture: 2.8, mode: 'M', autoIso: false, iso: 400, shutterS: 1 / 250, afTarget: 'person1' };
 const scene = initialState.scene;
 const at = (z: number, c: Partial<CameraSettings> = {}) => derive({ ...cam, ...c, digitalZoom: z }, scene);
 const p1 = (d: ReturnType<typeof derive>) => d.elements.find((e) => e.id === 'person1')!;

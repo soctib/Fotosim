@@ -2,13 +2,15 @@
 // an older version with other sensors, lenses or fields, so each section is validated on load
 // and falls back to the defaults when anything in it doesn't fit.
 
-import { CAMERA_LENSES } from '../data/cameraLenses';
 import { LIGHT_PRESETS } from '../data/lightPresets';
 import { SCANNERS } from '../data/scanners';
 import { SENSORS } from '../data/sensors';
 import { de } from '../data/texts.de';
+import { snapFocal } from '../model/focal';
+import { resolveLensId } from '../model/lens';
 import { MOTIONS } from '../model/motion';
-import type { CameraSettings, ElementId, Mode, Motion, Scene } from '../model/types';
+import { cropFactor } from '../model/optics';
+import type { CameraSettings, ElementId, Mode, Motion, Scene, SensorId } from '../model/types';
 import type { AppState, ControlView, Store } from './store';
 
 const KEY = 'fotosim.state.v1';
@@ -54,7 +56,6 @@ function parseCamera(v: unknown, elementIds: ElementId[], defaults: CameraSettin
   const scanner = optional(v.scanner, (x): x is CameraSettings['scanner'] => has(SCANNERS, x), defaults.scanner);
   const ok =
     has(SENSORS, v.sensorId) &&
-    has(CAMERA_LENSES, v.lensId) &&
     isPos(v.focalLengthMm) &&
     isPos(v.aperture) &&
     isPos(v.shutterS) &&
@@ -65,12 +66,18 @@ function parseCamera(v: unknown, elementIds: ElementId[], defaults: CameraSettin
     isBool(v.stabilized) &&
     isPos(v.focusDistanceM) &&
     (v.afTarget === null || elementIds.includes(v.afTarget as ElementId));
+  // Older saves name a lens type.
+  const savedEqMm = ok ? (v.focalLengthMm as number) * cropFactor(SENSORS[v.sensorId as SensorId]) : 0;
+  const lensId = ok ? resolveLensId(v.lensId, savedEqMm) : null;
   // Older saves have no dial: it matches the loaded film.
   const filmDialIso = optional(v.filmDialIso, isPos, isPos(v.iso) ? v.iso : defaults.filmDialIso);
   const programShift = optional(v.programShift, (x): x is number => Number.isInteger(x) && Math.abs(x as number) <= 60, defaults.programShift);
-  if (!ok || motion === null || digitalZoom === null || scanner === null || programShift === null || filmDialIso === null) return null;
-  const { sensorId, lensId, focalLengthMm, aperture, shutterS, iso, autoIso, mode, flashOn, stabilized, focusDistanceM, afTarget } =
+  if (!ok || lensId === null || motion === null || digitalZoom === null || scanner === null || programShift === null || filmDialIso === null) return null;
+  const { sensorId, focalLengthMm: savedMm, aperture, shutterS, iso, autoIso, mode, flashOn, stabilized, focusDistanceM, afTarget } =
     v as unknown as CameraSettings;
+  // A focal length the lens doesn't have goes to the nearest one it has.
+  const snappedMm = SENSORS[sensorId].phoneCameras ? savedMm : snapFocal(SENSORS[sensorId], lensId, savedEqMm);
+  const focalLengthMm = Math.abs(snappedMm / savedMm - 1) < 1e-9 ? savedMm : snappedMm;
   return {
     sensorId, lensId, focalLengthMm, aperture, shutterS, iso, autoIso, mode, flashOn, stabilized, motion, focusDistanceM, afTarget,
     digitalZoom, scanner, programShift, filmDialIso,

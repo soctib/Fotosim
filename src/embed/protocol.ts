@@ -35,7 +35,11 @@ export type SensorId =
   | 'mf645'
   | 'mf66'
   | 'mf67';
-export type LensId = 'kit' | 'fastZoom' | 'prime';
+export type LensId =
+  | 'kit28_70' | 'wide16_35' | 'tele70_300' | 'tele100_400'
+  | 'pro14_24' | 'pro24_70' | 'pro70_200'
+  | 'prime20' | 'prime35' | 'prime50' | 'prime85' | 'prime135' | 'prime300' | 'prime400'
+  | 'theoretical';
 export type ScannerId = 'lab' | 'flatbed' | 'filmScanner' | 'cameraScan' | 'drum';
 export type Mode = 'auto' | 'P' | 'Av' | 'Tv' | 'M';
 export type ElementId = 'person1' | 'person2' | 'background';
@@ -56,7 +60,15 @@ export const SENSOR_IDS: readonly SensorId[] = [
 export const PHONE_SENSOR_IDS: readonly SensorId[] = ['iphoneXR', 'iphone15ProMax', 'fairphone5'];
 /** Film bodies (iso = the loaded film, one of FILM_ISOS). */
 export const FILM_SENSOR_IDS: readonly SensorId[] = ['film35', 'film35Dx', 'mf645', 'mf66', 'mf67'];
-export const LENS_IDS: readonly LensId[] = ['kit', 'fastZoom', 'prime'];
+/**
+ * Lenses, named by their focal range (full-frame equivalent mm); `theoretical` (14–400 mm f/2.8, no blur
+ * of its own) doesn't exist. The former lens types 'kit', 'fastZoom' and 'prime' are still accepted in
+ * `set`: the lens of that type that fits the focal length (fastZoom: theoretical). State never reports them.
+ */
+export const LENS_IDS: readonly LensId[] = [
+  'kit28_70', 'wide16_35', 'tele70_300', 'tele100_400', 'pro14_24', 'pro24_70', 'pro70_200',
+  'prime20', 'prime35', 'prime50', 'prime85', 'prime135', 'prime300', 'prime400', 'theoretical',
+];
 export const SCANNER_IDS: readonly ScannerId[] = ['lab', 'flatbed', 'filmScanner', 'cameraScan', 'drum'];
 export const MODES: readonly Mode[] = ['auto', 'P', 'Av', 'Tv', 'M'];
 export const ELEMENT_IDS: readonly ElementId[] = ['person1', 'person2', 'background'];
@@ -117,7 +129,7 @@ export const SIMPLE_MODE_FIELDS = {
 /** The stored camera settings. In automatic modes some of them are overruled: see `PublicDerived.effective`. */
 export interface CameraSettings {
   sensorId: SensorId;
-  /** Ignored for phones (fixed lens). */
+  /** Ignored for phones and compacts (built-in lens). */
   lensId: LensId;
   /** Real (not full-frame equivalent) focal length, mm. Snapped to the lens's range. */
   focalLengthMm: number;

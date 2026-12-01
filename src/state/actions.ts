@@ -1,11 +1,11 @@
 // Small, named state mutations so UI modules don't each spell out the spread boilerplate.
 
 import { SENSORS } from '../data/sensors';
-import { CAMERA_LENSES } from '../data/cameraLenses';
 import { nearestFilmIso } from '../model/film';
 import { activeSensor, snapFocal } from '../model/focal';
+import { realZoomFor } from '../model/lens';
 import { cropFactor, MAX_DISTANCE_M, minDistanceM } from '../model/optics';
-import type { CameraSettings, ElementId, Mode, Motion } from '../model/types';
+import type { CameraSettings, ElementId, LensId, Mode, Motion } from '../model/types';
 import type { AppState, ControlView, InfoKey, Store } from './store';
 
 export { MAX_DISTANCE_M, MIN_DISTANCE_M } from '../model/optics';
@@ -138,13 +138,13 @@ export function setControlView(store: Store, controlView: ControlView): void {
 
 /**
  * The setup simplified mode stands for: sun (front light), one person standing and the background, a full-frame
- * body with the pro zoom in Av, auto ISO, no flash, stabiliser on, photographer standing, no focus tracking. Keeps the angle
- * of view (clamped to the zoom range) and the aperture; focuses on person 1.
+ * body with the theoretical 14–400 mm lens in Av, auto ISO, no flash, stabiliser on, photographer standing, no focus tracking. Keeps the angle
+ * of view (clamped to the lens's range) and the aperture; focuses on person 1.
  */
 export function applySimple(s: AppState): AppState {
   const sensor = SENSORS.fullFrame;
   const eqMm = s.camera.focalLengthMm * cropFactor(activeSensor(SENSORS[s.camera.sensorId], s.camera.focalLengthMm));
-  const focalLengthMm = snapFocal(sensor, CAMERA_LENSES.fastZoom, eqMm);
+  const focalLengthMm = snapFocal(sensor, 'theoretical', eqMm);
   const elements = s.scene.elements.map((el) => ({
     ...el,
     visible: el.id !== 'person2',
@@ -157,7 +157,7 @@ export function applySimple(s: AppState): AppState {
     camera: {
       ...s.camera,
       sensorId: sensor.id,
-      lensId: 'fastZoom',
+      lensId: 'theoretical',
       focalLengthMm,
       mode: 'Av',
       autoIso: true,
@@ -174,7 +174,22 @@ export function applySimple(s: AppState): AppState {
   };
 }
 
-/** Enter simplified mode (applies its setup) or leave it (the setup stays, everything is shown again). */
+/**
+ * Enter simplified mode (applies its setup) or leave it: everything is shown again and the setup stays,
+ * except that a real zoom for the focal length replaces the theoretical lens.
+ */
 export function setSimple(store: Store, simple: boolean): void {
-  store.update((s) => (simple ? applySimple(s) : { ...s, ui: { ...s.ui, simple: false } }));
+  store.update((s) => {
+    if (simple) return applySimple(s);
+    const eqMm = s.camera.focalLengthMm * cropFactor(SENSORS[s.camera.sensorId]);
+    const swap = s.ui.simple && s.camera.lensId === 'theoretical';
+    const camera = swap ? { ...s.camera, lensId: realZoomFor(eqMm) } : s.camera;
+    return { ...s, camera, ui: { ...s.ui, simple: false } };
+  });
+}
+
+/** Change the lens, keeping the angle of view as far as the new one allows. */
+export function setLens(store: Store, lensId: LensId): void {
+  const d = store.derived();
+  setCamera(store, { lensId, focalLengthMm: snapFocal(SENSORS[store.get().camera.sensorId], lensId, d.equivalentFocalMm) });
 }

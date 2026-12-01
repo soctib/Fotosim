@@ -106,7 +106,7 @@ describe('simplified mode', () => {
     expect(ui.simple).toBe(true);
     expect(camera).toMatchObject({
       sensorId: 'fullFrame',
-      lensId: 'fastZoom',
+      lensId: 'theoretical',
       mode: 'Av',
       autoIso: true,
       flashOn: false,
@@ -123,13 +123,14 @@ describe('simplified mode', () => {
     expect(camera.focusDistanceM).toBe(scene.elements[0].distanceM);
   });
 
-  it('keeps the setup when leaving', () => {
+  it('keeps the setup when leaving, with a real zoom for the theoretical lens', () => {
     const store = createStore();
     setSimple(store, true);
     const camera = store.get().camera;
     setSimple(store, false);
     expect(store.get().ui.simple).toBe(false);
-    expect(store.get().camera).toEqual(camera);
+    expect(store.get().camera).toEqual({ ...camera, lensId: 'pro24_70' });
+    expect(store.get().camera.focalLengthMm).toBe(camera.focalLengthMm);
   });
 });
 

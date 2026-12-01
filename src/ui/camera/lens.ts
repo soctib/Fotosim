@@ -61,6 +61,8 @@ export interface LensView {
   rings: Partial<Record<'zoom' | 'focus' | 'aperture' | 'speed', RingView>>;
   /** Entrance pupil at the widest aperture (dashed line behind the front element). */
   pupilMm: number;
+  /** Drawn as a dashed outline: no such lens exists. */
+  theoretical: boolean;
   bulgeMm: number;
   /** Engraving on primes ("50 mm 1:1.4"). */
   engraving: string;
@@ -98,7 +100,7 @@ export function drawLens(p: Painter, L: LensView, ax: number): string {
   s +=
     `<path d="M${r2(ax - pw / 2)},${r2(py - 1)}v2M${r2(ax + pw / 2)},${r2(py - 1)}v2" class="pup"/>` +
     `<line x1="${r2(ax - pw / 2)}" x2="${r2(ax + pw / 2)}" y1="${r2(py)}" y2="${r2(py)}" class="pup" stroke-dasharray="1.6 1"/>`;
-  return s + over;
+  return L.theoretical ? `<g class="theoretical">${s}</g>${over}` : s + over;
 }
 
 export { lensLengthMm };

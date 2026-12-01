@@ -106,7 +106,7 @@ describe('sceneContrast', () => {
 const cam = (patch: Partial<CameraSettings>): CameraSettings => {
   const sensorId = patch.sensorId ?? 'fullFrame';
   const focal = focalOptions(SENSORS[sensorId]).find((o) => o.equivalentMm >= 24)!.realMm;
-  return { ...initialState.camera, lensId: 'fastZoom', focalLengthMm: focal, ...patch, sensorId };
+  return { ...initialState.camera, lensId: 'theoretical', focalLengthMm: focal, ...patch, sensorId };
 };
 const scene = (lightPresetId: string, backlight: boolean): Scene => ({ ...initialState.scene, lightPresetId, backlight });
 const el = (d: ReturnType<typeof derive>, id: string) => d.elements.find((e) => e.id === id)!;
@@ -171,7 +171,7 @@ describe('derive() dynamic range', () => {
 
 describe('resolveMode with highlights', () => {
   const ff = SENSORS.fullFrame;
-  const base = cam({ lensId: 'prime', focalLengthMm: 50 });
+  const base = cam({ lensId: 'prime50', focalLengthMm: 50 });
   const h = { brightestStops: 4.5, clipStops: 3 };
 
   it('without flash still exposes for the subject', () => {

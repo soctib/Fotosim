@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BODY_SHAPES } from '../src/data/cameraBodies';
 import { LENS_SHAPES } from '../src/data/lensShapes';
-import { LENS_KINDS_BY_TYPE } from '../src/data/prices';
+import { LENS_ORDER } from '../src/data/cameraLenses';
 import { SENSOR_ORDER } from '../src/data/sensors';
 import {
   compactZoomAfterDrag,
@@ -25,6 +25,8 @@ import {
   FRONT_MARGIN_MM,
   isoChoices,
   lensLengthMm,
+  LENS_ROOM_FACTOR,
+  lensRoomMm,
   lensParts,
   stepInList,
   stepIso,
@@ -42,9 +44,9 @@ const parts = (kind: keyof typeof LENS_SHAPES, zoom = 0, pupilMm = 10, scale = 1
   lensParts(LENS_SHAPES[kind], { scale, zoom, pupilMm });
 
 describe('data', () => {
-  it('has a body for every camera type and a shape for every lens kind', () => {
+  it('has a body for every camera type and a shape for every lens', () => {
     for (const id of SENSOR_ORDER) expect(BODY_SHAPES[id]).toBeDefined();
-    for (const kinds of Object.values(LENS_KINDS_BY_TYPE)) for (const k of kinds) expect(LENS_SHAPES[k.kind]).toBeDefined();
+    for (const id of LENS_ORDER) expect(LENS_SHAPES[id]).toBeDefined();
   });
 
   it('every lens starts with its mount and ends with its front', () => {
@@ -57,22 +59,22 @@ describe('data', () => {
 
 describe('lens outline', () => {
   it('a 400 mm f/2.8 is about three times as long as a 50 mm', () => {
-    const ratio = lensLengthMm(parts('fastTele')) / lensLengthMm(parts('prime50'));
+    const ratio = lensLengthMm(parts('prime400')) / lensLengthMm(parts('prime50'));
     expect(ratio).toBeGreaterThan(3.3);
     expect(ratio).toBeLessThan(4.3);
   });
 
   it('zooms with an inner tube get longer at the long end, internal zooms do not', () => {
-    expect(lensLengthMm(parts('kitZoom', 1)) - lensLengthMm(parts('kitZoom', 0))).toBeCloseTo(LENS_SHAPES.kitZoom.extensionMm, 6);
-    expect(lensLengthMm(parts('teleZoom28', 1))).toBeCloseTo(lensLengthMm(parts('teleZoom28', 0)), 6);
+    expect(lensLengthMm(parts('kit28_70', 1)) - lensLengthMm(parts('kit28_70', 0))).toBeCloseTo(LENS_SHAPES.kit28_70.extensionMm, 6);
+    expect(lensLengthMm(parts('pro70_200', 1))).toBeCloseTo(lensLengthMm(parts('pro70_200', 0)), 6);
   });
 
   it('the front is at least as wide as the entrance pupil plus a margin', () => {
     // 400 / 2.8 ≈ 143 mm: the real lens's 158 mm front is enough.
-    const fast = parts('fastTele', 0, 400 / 2.8);
+    const fast = parts('prime400', 0, 400 / 2.8);
     expect(fast[fast.length - 1].dMm).toBe(158);
-    // A 300 mm at f/1.4 (what the prime type simulates out there) needs a 214 mm pupil.
-    const huge = parts('tele300', 0, 300 / 1.4);
+    // A 300 mm at f/1.4 needs a 214 mm pupil.
+    const huge = parts('prime300', 0, 300 / 1.4);
     expect(huge[huge.length - 1].dMm).toBeCloseTo(300 / 1.4 + FRONT_MARGIN_MM, 6);
   });
 
@@ -86,10 +88,18 @@ describe('lens outline', () => {
     expect(systemLensScale(2)).toBeCloseTo(0.71, 2);
     expect(systemLensScale(1.53)).toBeCloseTo(0.81, 2);
     expect(systemLensScale(0.5)).toBeCloseTo(1.41, 2);
-    const apsc = lensParts(LENS_SHAPES.kitZoom, { scale: systemLensScale(1.53), zoom: 0, pupilMm: 5 });
-    expect(lensLengthMm(apsc)).toBeLessThan(lensLengthMm(parts('kitZoom')));
+    const apsc = lensParts(LENS_SHAPES.kit28_70, { scale: systemLensScale(1.53), zoom: 0, pupilMm: 5 });
+    expect(lensLengthMm(apsc)).toBeLessThan(lensLengthMm(parts('kit28_70')));
   });
 
+});
+
+describe('room for the lens', () => {
+  it('is what the extended lens needs, at most the cap', () => {
+    expect(lensRoomMm(100, 60)).toBe(60);
+    expect(lensRoomMm(100, 400)).toBe(LENS_ROOM_FACTOR * 100);
+    expect(lensRoomMm(100, -5)).toBe(0);
+  });
 });
 
 describe('rings', () => {

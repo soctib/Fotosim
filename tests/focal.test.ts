@@ -11,6 +11,7 @@ import {
   zoomPositionToEquivalent,
 } from '../src/model/focal';
 import { cropFactor } from '../src/model/optics';
+import type { LensId } from '../src/model/types';
 import { formatShutter } from '../src/model/stops';
 
 describe('focal options', () => {
@@ -67,29 +68,34 @@ describe('formatting', () => {
   });
 });
 
-describe('continuous focal length for zooms', () => {
+describe('focal length of a lens', () => {
   it('only zooms on cameras are continuous', () => {
-    expect(isContinuousFocal(SENSORS.apsc, CAMERA_LENSES.kit)).toBe(true);
-    expect(isContinuousFocal(SENSORS.apsc, CAMERA_LENSES.fastZoom)).toBe(true);
-    expect(isContinuousFocal(SENSORS.apsc, CAMERA_LENSES.prime)).toBe(false);
-    expect(isContinuousFocal(SENSORS.iphone15ProMax, CAMERA_LENSES.kit)).toBe(false);
+    expect(isContinuousFocal(SENSORS.apsc, CAMERA_LENSES.kit28_70)).toBe(true);
+    expect(isContinuousFocal(SENSORS.apsc, CAMERA_LENSES.prime50)).toBe(false);
+    expect(isContinuousFocal(SENSORS.iphone15ProMax, CAMERA_LENSES.kit28_70)).toBe(false);
   });
-  it('zooms keep any equivalent focal length within the range, clamped at the ends', () => {
+  it('zooms keep any equivalent focal length within their range, clamped at the ends; primes have one', () => {
     const crop = cropFactor(SENSORS.apsc);
-    expect(snapFocal(SENSORS.apsc, CAMERA_LENSES.kit, 60) * crop).toBeCloseTo(60, 10);
-    expect(snapFocal(SENSORS.apsc, CAMERA_LENSES.kit, 5) * crop).toBeCloseTo(EQUIVALENT_FOCAL_STEPS_MM[0], 10);
-    expect(snapFocal(SENSORS.apsc, CAMERA_LENSES.kit, 1000) * crop).toBeCloseTo(400, 10);
+    const eq = (id: LensId, mm: number) => snapFocal(SENSORS.apsc, id, mm) * crop;
+    expect(eq('kit28_70', 60)).toBeCloseTo(60, 10);
+    expect(eq('kit28_70', 5)).toBeCloseTo(28, 10);
+    expect(eq('kit28_70', 1000)).toBeCloseTo(70, 10);
+    expect(eq('prime50', 200)).toBeCloseTo(50, 10);
+    expect(eq('theoretical', 5)).toBeCloseTo(14, 10);
+    expect(eq('theoretical', 1000)).toBeCloseTo(400, 10);
   });
-  it('primes and phones snap to the nearest step', () => {
-    expect(snapFocal(SENSORS.fullFrame, CAMERA_LENSES.prime, 57)).toBeCloseTo(50, 10);
-    expect(snapFocal(SENSORS.fullFrame, CAMERA_LENSES.prime, 62)).toBeCloseTo(70, 10);
+  it('compacts have their own zoom, phones snap to the nearest camera, whatever the lens', () => {
+    const crop = cropFactor(SENSORS.oneInch);
+    expect(snapFocal(SENSORS.oneInch, 'prime50', 300) * crop).toBeCloseTo(300, 10);
     const phone = focalOptions(SENSORS.iphone15ProMax);
-    expect(snapFocal(SENSORS.iphone15ProMax, CAMERA_LENSES.kit, 100)).toBe(phone[2].realMm);
+    expect(snapFocal(SENSORS.iphone15ProMax, 'kit28_70', 100)).toBe(phone[2].realMm);
   });
-  it('slider position maps log-linearly onto the step range and back', () => {
-    expect(zoomPositionToEquivalent(0)).toBeCloseTo(14, 10);
-    expect(zoomPositionToEquivalent(1)).toBeCloseTo(400, 10);
-    expect(zoomPositionToEquivalent(0.5)).toBeCloseTo(Math.sqrt(14 * 400), 10);
-    for (const eq of [14, 50, 123, 400]) expect(zoomPositionToEquivalent(equivalentToZoomPosition(eq))).toBeCloseTo(eq, 10);
+  it('slider position maps log-linearly onto the lens range and back', () => {
+    const l = CAMERA_LENSES.pro24_70;
+    expect(zoomPositionToEquivalent(l, 0)).toBeCloseTo(24, 10);
+    expect(zoomPositionToEquivalent(l, 1)).toBeCloseTo(70, 10);
+    expect(zoomPositionToEquivalent(l, 0.5)).toBeCloseTo(Math.sqrt(24 * 70), 10);
+    for (const eq of [24, 50, 70]) expect(zoomPositionToEquivalent(l, equivalentToZoomPosition(l, eq))).toBeCloseTo(eq, 10);
+    expect(equivalentToZoomPosition(CAMERA_LENSES.prime50, 50)).toBe(0);
   });
 });

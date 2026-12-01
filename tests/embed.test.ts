@@ -87,12 +87,21 @@ describe('applyPartial', () => {
   });
 
   it('a lens switch keeps the angle of view and the focal length snaps to what the lens allows', () => {
-    const tele = ok(applyPartial(full, { camera: { lensId: 'fastZoom', equivalentFocalMm: 135 } }));
+    const tele = ok(applyPartial(full, { camera: { lensId: 'pro70_200', equivalentFocalMm: 135 } }));
     expect(pd(tele).framing.equivalentFocalMm).toBeCloseTo(135);
-    const prime = ok(applyPartial(tele, { camera: { lensId: 'prime' } }));
+    const prime = ok(applyPartial(tele, { camera: { lensId: 'prime135' } }));
     expect(pd(prime).framing.equivalentFocalMm).toBeCloseTo(135);
     const odd = ok(applyPartial(prime, { camera: { equivalentFocalMm: 120 } }));
-    expect(pd(odd).framing.equivalentFocalMm).toBeCloseTo(135); // primes snap to a step
+    expect(pd(odd).framing.equivalentFocalMm).toBeCloseTo(135); // a prime has one focal length
+  });
+
+  it('accepts the former lens types: the lens of that type that fits the focal length', () => {
+    const lens = (camera: object) => ok(applyPartial(full, { camera })).camera.lensId;
+    expect(lens({ lensId: 'prime', equivalentFocalMm: 85 })).toBe('prime85');
+    expect(lens({ lensId: 'prime' })).toBe('prime50'); // keeps the angle of view
+    expect(lens({ lensId: 'kit', equivalentFocalMm: 200 })).toBe('tele70_300');
+    expect(lens({ lensId: 'fastZoom', equivalentFocalMm: 300 })).toBe('theoretical');
+    expect(applyPartial(full, { camera: { lensId: 'macro' } })).toEqual({ error: { reason: 'field', field: 'camera.lensId' } });
   });
 
   it('a body switch keeps the angle of view', () => {
@@ -194,7 +203,7 @@ describe('publicDerived', () => {
   it('per-element sharpness: only what is in focus and still is sharp', () => {
     const s = ok(
       applyPartial(full, {
-        camera: { mode: 'M', aperture: 1.4, lensId: 'prime', equivalentFocalMm: 85, shutterS: 1 / 250, focusDistanceM: 3 },
+        camera: { mode: 'M', aperture: 1.4, lensId: 'prime85', equivalentFocalMm: 85, shutterS: 1 / 250, focusDistanceM: 3 },
         scene: { elements: [{ id: 'person2', motion: 'run' }] },
       }),
     );

@@ -1,6 +1,7 @@
 import { EQUIVALENT_FOCAL_STEPS_MM } from '../data/sensors';
+import { activeLens, isZoom } from './lens';
 import { cropFactor } from './optics';
-import type { CameraLens, Sensor } from './types';
+import type { BuiltInLens, LensId, Sensor } from './types';
 
 export interface FocalOption {
   realMm: number;
@@ -8,7 +9,7 @@ export interface FocalOption {
 }
 
 /**
- * Slider steps for a sensor. Cameras: common equivalent focal lengths, with the real focal
+ * Focal length steps for a sensor. Cameras: common equivalent focal lengths, with the real focal
  * length derived from the crop factor. Phones: only their built-in cameras – no digital zoom.
  */
 export function focalOptions(sensor: Sensor): FocalOption[] {
@@ -23,37 +24,33 @@ export function focalOptions(sensor: Sensor): FocalOption[] {
   return EQUIVALENT_FOCAL_STEPS_MM.map((eq) => ({ realMm: eq / crop, equivalentMm: eq }));
 }
 
-/** Whether the focal length slider is continuous: a zoom on a camera (phones have fixed cameras). */
-export function isContinuousFocal(sensor: Sensor, lens: CameraLens): boolean {
-  return lens.zoom && !sensor.phoneCameras;
+/** Whether the focal length is continuous: a zoom on a camera (phones have fixed cameras). */
+export function isContinuousFocal(sensor: Sensor, lens: BuiltInLens): boolean {
+  return isZoom(lens) && !sensor.phoneCameras;
 }
 
 /**
- * Real focal length closest to an equivalent one that the setup allows: zooms clamp to the
- * step range, primes and phones snap to the nearest step (compared on a log scale).
+ * Real focal length closest to an equivalent one that the setup allows: lenses clamp to their
+ * range (a prime to its one focal length), phones snap to the nearest camera (log scale).
  */
-export function snapFocal(sensor: Sensor, lens: CameraLens, equivalentMm: number): number {
-  const opts = focalOptions(sensor);
-  if (isContinuousFocal(sensor, lens)) {
-    const eq = Math.min(opts[opts.length - 1].equivalentMm, Math.max(opts[0].equivalentMm, equivalentMm));
-    return eq / cropFactor(sensor);
+export function snapFocal(sensor: Sensor, lensId: LensId, equivalentMm: number): number {
+  if (!sensor.phoneCameras) {
+    const lens = activeLens(sensor, lensId);
+    return Math.min(lens.teleEqMm, Math.max(lens.wideEqMm, equivalentMm)) / cropFactor(sensor);
   }
-  return opts.reduce((a, b) =>
+  return focalOptions(sensor).reduce((a, b) =>
     Math.abs(Math.log(b.equivalentMm / equivalentMm)) < Math.abs(Math.log(a.equivalentMm / equivalentMm)) ? b : a,
   ).realMm;
 }
 
-/** Continuous slider: position 0…1 maps log-linearly onto the equivalent step range. */
-export function zoomPositionToEquivalent(pos: number): number {
-  const lo = EQUIVALENT_FOCAL_STEPS_MM[0];
-  const hi = EQUIVALENT_FOCAL_STEPS_MM[EQUIVALENT_FOCAL_STEPS_MM.length - 1];
-  return lo * Math.pow(hi / lo, Math.min(1, Math.max(0, pos)));
+/** Continuous slider: position 0…1 maps log-linearly onto the lens's range (equivalent mm). */
+export function zoomPositionToEquivalent(lens: BuiltInLens, pos: number): number {
+  return lens.wideEqMm * Math.pow(lens.teleEqMm / lens.wideEqMm, Math.min(1, Math.max(0, pos)));
 }
 
-export function equivalentToZoomPosition(equivalentMm: number): number {
-  const lo = EQUIVALENT_FOCAL_STEPS_MM[0];
-  const hi = EQUIVALENT_FOCAL_STEPS_MM[EQUIVALENT_FOCAL_STEPS_MM.length - 1];
-  return Math.min(1, Math.max(0, Math.log(equivalentMm / lo) / Math.log(hi / lo)));
+export function equivalentToZoomPosition(lens: BuiltInLens, equivalentMm: number): number {
+  if (!isZoom(lens)) return 0;
+  return Math.min(1, Math.max(0, Math.log(equivalentMm / lens.wideEqMm) / Math.log(lens.teleEqMm / lens.wideEqMm)));
 }
 
 /**

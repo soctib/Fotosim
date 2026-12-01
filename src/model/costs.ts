@@ -1,12 +1,12 @@
 // What the current gear roughly costs: camera (or phone), lens and – on a tripod – the tripod.
 
-import { BODY_PRICES, FILM_COSTS, LENS_KINDS_BY_TYPE, LENS_PRICES, TRIPOD_PRICES, type LensKind, type PriceRange } from '../data/prices';
+import { BODY_PRICES, FILM_COSTS, LENS_PRICES, TRIPOD_PRICES, type PriceRange } from '../data/prices';
 import type { LensId, Motion, SensorId } from './types';
 
 export interface Costs {
   camera: PriceRange;
   /** null: lens built in (phones, compacts). */
-  lens: { kind: LensKind; priceEur: PriceRange } | null;
+  lens: { id: LensId; priceEur: PriceRange } | null;
   /** null: handheld. */
   tripod: PriceRange | null;
   totalEur: PriceRange;
@@ -24,17 +24,12 @@ export function roundPrice(eur: number): number {
   return Math.round(eur / step) * step;
 }
 
-export function lensKind(lensId: LensId, equivalentMm: number): LensKind {
-  return LENS_KINDS_BY_TYPE[lensId].find((k) => equivalentMm <= k.maxEqMm)!.kind;
-}
-
-export function costs(sensorId: SensorId, lensId: LensId, equivalentMm: number, motion: Motion, phone: boolean): Costs {
+export function costs(sensorId: SensorId, lensId: LensId, motion: Motion, phone: boolean): Costs {
   const body = BODY_PRICES[sensorId];
   let lens: Costs['lens'] = null;
   if (!body.fixedLens) {
-    const kind = lensKind(lensId, equivalentMm);
-    const [min, max] = LENS_PRICES[kind];
-    lens = { kind, priceEur: [roundPrice(min * body.lensFactor), roundPrice(max * body.lensFactor)] };
+    const [min, max] = LENS_PRICES[lensId];
+    lens = { id: lensId, priceEur: [roundPrice(min * body.lensFactor), roundPrice(max * body.lensFactor)] };
   }
   // 'frozen' = tripod or leaning against something; we assume the tripod.
   const tripod = motion === 'frozen' ? (phone ? TRIPOD_PRICES.phone : TRIPOD_PRICES.camera) : null;

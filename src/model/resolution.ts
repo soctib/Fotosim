@@ -13,8 +13,8 @@
 // Consistency with the depth-of-field model: a blur of exactly one circle of confusion
 // (diagonal/1500) leaves 1500 effective pixels along the diagonal – the classic "sharp" standard.
 
-import { lensMaxApertureRaw } from './lens';
-import type { CameraLens } from './types';
+import { isZoom, lensMaxApertureRaw } from './lens';
+import type { BuiltInLens } from './types';
 
 export type ResolutionFactor =
   | 'pixels'
@@ -97,17 +97,17 @@ export function diffractionBlurUm(aperture: number): number {
  * scales it to the format the lens is built for (sensor diagonal / full-frame diagonal): lenses
  * for small sensors resolve finer, lenses for medium format coarser – in µm, not in the photo.
  */
-export function lensBlurUm(lens: CameraLens, equivalentFocalMm: number, aperture: number, formatScale: number): number {
+export function lensBlurUm(lens: BuiltInLens, equivalentFocalMm: number, aperture: number, formatScale: number): number {
   const { bestUm, aberrationUm, zoomEndFactor } = lensBlurParts(lens, equivalentFocalMm, aperture);
   return Math.hypot(bestUm, aberrationUm) * zoomEndFactor * formatScale;
 }
 
 /** The parts of lens blur: residual at the sweet spot, aberrations from the aperture, and the zoom-end factor. */
-function lensBlurParts(lens: CameraLens, equivalentFocalMm: number, aperture: number) {
+function lensBlurParts(lens: BuiltInLens, equivalentFocalMm: number, aperture: number) {
   const wideOpen = lensMaxApertureRaw(lens, equivalentFocalMm);
   const aberrationUm = lens.wideOpenUm * Math.min(1, wideOpen / aperture) ** 2;
   let zoomEndFactor = 1;
-  if (lens.zoom) {
+  if (isZoom(lens)) {
     const u = Math.log(equivalentFocalMm / lens.wideEqMm) / Math.log(lens.teleEqMm / lens.wideEqMm);
     zoomEndFactor = 1 + ZOOM_END_PENALTY * Math.abs(2 * Math.min(1, Math.max(0, u)) - 1);
   }
@@ -124,7 +124,7 @@ export const LENS_WIDE_OPEN_SHARE = 0.3;
 /** The zoom end names the cause from this share of the lens blur² on (the outer ≈ quarter of the range). */
 export const LENS_ZOOM_END_SHARE = 0.2;
 
-export function lensBlurCause(lens: CameraLens, equivalentFocalMm: number, aperture: number): LensCause {
+export function lensBlurCause(lens: BuiltInLens, equivalentFocalMm: number, aperture: number): LensCause {
   const { bestUm, aberrationUm, zoomEndFactor } = lensBlurParts(lens, equivalentFocalMm, aperture);
   const core = bestUm * bestUm + aberrationUm * aberrationUm;
   const total = core * zoomEndFactor * zoomEndFactor;

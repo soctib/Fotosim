@@ -5,6 +5,7 @@ import { de as t, fill } from '../../data/texts.de';
 import { rememberFold } from '../../state/persist';
 import type { Store } from '../../state/store';
 import { formatNumber } from '../distance';
+import { lensName } from '../lensName';
 
 const price = ([min, max]: PriceRange) =>
   fill(t.costs.price, { min: formatNumber(min), max: formatNumber(max) });
@@ -37,7 +38,9 @@ export function mountCosts(root: HTMLDetailsElement, store: Store): void {
     items.innerHTML = [
       row(c.phone ? t.costs.phone : t.costs.camera, t.sensors[sensorId], t.costs.examples[sensorId], price(c.camera) + used),
       c.lens
-        ? row(t.costs.lens, t.costs.lenses[c.lens.kind], '', price(c.lens.priceEur) + used)
+        ? c.lens.priceEur[1] === 0
+          ? row(t.costs.lens, lensName(c.lens.id, d.sensor), t.costs.theoretical, t.costs.free)
+          : row(t.costs.lens, lensName(c.lens.id, d.sensor), '', price(c.lens.priceEur) + used)
         : !c.phone
           ? row(t.costs.lens, t.costs.builtIn, '', '')
           : '',
@@ -54,8 +57,7 @@ export function mountCosts(root: HTMLDetailsElement, store: Store): void {
             perFrame: formatNumber(c.film.perFrameEur, 1),
           })
         : '',
-      d.sensor.isFilm && d.crop < 0.9 ? t.costs.mediumFormatFilmNote : '',
-      c.lens && Math.abs(d.crop - 1) > 0.05 ? t.costs.lensEquivalent : '',
+      d.sensor.isFilm && d.crop < 0.9 && d.lens?.cls !== 'theoretical' ? t.costs.mediumFormatFilmNote : '',
     ]
       .filter(Boolean)
       .join(' ');
