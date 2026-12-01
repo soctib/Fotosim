@@ -52,6 +52,7 @@ import { drawRig, type CtlId, type RigView } from './body';
 import type { LcdField } from './lcd';
 import type { LensView, RingMarkView, RingView } from './lens';
 import { r2 } from './svg';
+import { isLocked } from '../../embed/locks';
 import { partShown } from '../../embed/visibility';
 
 /**
@@ -179,6 +180,8 @@ export function mountCamera(root: HTMLElement, store: Store): void {
         return auto.has('flashOn');
       case 'focus':
         return s.afTarget !== null;
+      case 'mode':
+        return isLocked('mode');
       default:
         return false;
     }
@@ -194,6 +197,7 @@ export function mountCamera(root: HTMLElement, store: Store): void {
     else if (id === 'flash') say(t.camera.msg.cameraSetsFlash);
     else if (id === 'focus' && s.afTarget) say(fill(t.camera.msg.tracking, { target: t.elements[s.afTarget] }));
     else if (id === 'front' || id === 'rear') say(s.mode === 'auto' ? t.camera.msg.cameraSetsAll : t.camera.msg.frontInP);
+    else if (id === 'mode' || id === 'speed' || id === 'aperture') say(t.controls.modeLocked);
   }
 
   const stepAperture = (dir: number) => {
@@ -242,6 +246,7 @@ export function mountCamera(root: HTMLElement, store: Store): void {
     const ni = Math.min(speeds.length, Math.max(0, idx + dir));
     if (ni === idx) return;
     const mode = filmMode(ni === 0, auto.aperture);
+    if (mode !== s.mode && isLocked('mode')) return warnLocked('speed');
     changeMode(mode, ni === 0 ? {} : { shutterS: speeds[ni - 1] });
     if (mode !== s.mode) say(fill(t.camera.msg.filmMode, { mode: t.modes[mode].name }));
   }
@@ -255,6 +260,7 @@ export function mountCamera(root: HTMLElement, store: Store): void {
     const ni = Math.min(stops.length, Math.max(0, idx + dir));
     if (ni === idx) return;
     const mode = filmMode(auto.speed, ni === stops.length);
+    if (mode !== s.mode && isLocked('mode')) return warnLocked('aperture');
     changeMode(mode, ni === stops.length ? {} : { aperture: stops[ni] });
     if (mode !== s.mode) say(fill(t.camera.msg.filmMode, { mode: t.modes[mode].name }));
   }
@@ -263,6 +269,7 @@ export function mountCamera(root: HTMLElement, store: Store): void {
   function click(id: CtlId, dir: number): void {
     const s = d().settings;
     if (id === 'mode') {
+      if (locked('mode')) return warnLocked('mode');
       isoEdit = false;
       setMode(store, stepMode(s.mode, dir));
       return;

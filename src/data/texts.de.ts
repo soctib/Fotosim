@@ -125,6 +125,8 @@ export const de = {
     fixedApertureHint: 'beim Handy fest',
     lensLimitHint: 'Objektiv öffnet bei dieser Brennweite nur bis {aperture}',
     nearLimitHint: 'näher stellt dieses Objektiv nicht scharf: {min}',
+    /** The embedding page (e.g. a lesson) fixed the mode. */
+    modeLocked: 'Der Modus ist in dieser Aufgabe fest eingestellt.',
   },
 
   /** The camera seen from above (ui/camera), the second view of the controls. */

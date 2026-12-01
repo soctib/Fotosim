@@ -3,6 +3,7 @@
 // DOM is built once; the subscriber only syncs values so sliders aren't replaced mid-drag.
 // Fields the current mode sets itself are disabled and show the camera's choice.
 
+import { isLocked } from '../../embed/locks';
 import { CAMERA_LENSES, LENS_ORDER } from '../../data/cameraLenses';
 import { SCANNER_ORDER } from '../../data/scanners';
 import { SENSORS, SENSOR_ORDER } from '../../data/sensors';
@@ -121,6 +122,7 @@ export function mountControls(root: HTMLElement, store: Store): void {
           ${MODES.map((m) => `<button type="button" role="radio" data-mode="${m}" title="${t.modes[m].name}">${t.modes[m].short}</button>`).join('')}
         </div>
         <p class="mode-desc"><strong id="mode-name"></strong> <span id="mode-text"></span></p>
+        <small class="hint" id="h-mode"></small>
       </div>
       ${range('aperture', t.controls.aperture, APERTURES.length - 1, 'aperture')}
       ${range(
@@ -289,11 +291,14 @@ export function mountControls(root: HTMLElement, store: Store): void {
     stabilized.checked = s.stabilized;
     cameraMotion.value = s.motion;
 
+    const modeLocked = isLocked('mode');
     for (const b of modeButtons) {
       const on = b.dataset.mode === s.mode;
       b.classList.toggle('active', on);
       b.setAttribute('aria-checked', String(on));
+      b.disabled = modeLocked && !on;
     }
+    hint('mode', modeLocked ? t.controls.modeLocked : '');
     $('mode-name').textContent = t.modes[s.mode].name + ':';
     $('mode-text').textContent = t.modes[s.mode].description;
 

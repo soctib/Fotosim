@@ -73,7 +73,16 @@ export function createStore(init: AppState = initialState) {
     update(fn: (s: AppState) => AppState) {
       state = fn(state);
       derived = derive(state.camera, state.scene);
-      listeners.forEach((l) => l(state, derived));
+      // Every listener runs even if one throws (one broken view mustn't freeze the others); the first error is rethrown.
+      let failed: { error: unknown } | undefined;
+      for (const l of listeners) {
+        try {
+          l(state, derived);
+        } catch (error) {
+          failed ??= { error };
+        }
+      }
+      if (failed) throw failed.error;
     },
     subscribe(l: Listener) {
       listeners.add(l);

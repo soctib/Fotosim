@@ -3,7 +3,8 @@
 import { applySimple } from '../state/actions';
 import { initialState, type AppState, type Store } from '../state/store';
 import { applyPartial, publicState } from './applyPartial';
-import { PROTOCOL_VERSION, type FotosimMessage, type ShowConfig, type StateSnapshot } from './protocol';
+import { applyLocks, invalidLock } from './locks';
+import { PROTOCOL_VERSION, type FotosimMessage, type LockId, type ShowConfig, type StateSnapshot } from './protocol';
 import { publicDerived } from './publicDerived';
 import { applyShow, invalidShow } from './visibility';
 
@@ -49,8 +50,11 @@ export function mountEmbed(o: EmbedOptions): void {
   let ours = false;
   const replace = (next: AppState) => {
     ours = true;
-    store.update(() => next);
-    ours = false;
+    try {
+      store.update(() => next);
+    } finally {
+      ours = false;
+    }
   };
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -89,6 +93,16 @@ export function mountEmbed(o: EmbedOptions): void {
     if (rest.v !== v) return reply({ type: 'fotosim:error', v, reason: 'version' });
     delete rest.v;
 
+    try {
+      handle(type, rest, reply);
+    } catch (error) {
+      // A bug, not a bad request: answer anyway so the page doesn't wait for a reply that never comes.
+      console.error('fotosim embed:', error);
+      reply({ type: 'fotosim:error', v, reason: 'internal', message: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
+  function handle(type: string, rest: Record<string, unknown>, reply: (m: FotosimMessage) => void): void {
     switch (type) {
       case 'fotosim:get':
         return reply({ type: 'fotosim:state', v, ...snapshot() });
@@ -102,17 +116,18 @@ export function mountEmbed(o: EmbedOptions): void {
         replace(embedStartState());
         return reply({ type: 'fotosim:ack', v, ...snapshot() });
       case 'fotosim:config': {
-        for (const k of Object.keys(rest)) if (k !== 'show') return reply({ type: 'fotosim:error', v, reason: 'field', field: k });
-        const bad = invalidShow(rest.show);
+        for (const k of Object.keys(rest)) if (k !== 'show' && k !== 'lock') return reply({ type: 'fotosim:error', v, reason: 'field', field: k });
+        const bad = invalidShow(rest.show) ?? invalidLock(rest.lock);
         if (bad) return reply({ type: 'fotosim:error', v, ...bad });
         applyShow(o.root, rest.show as ShowConfig | undefined);
-        // Let the UI re-apply rules that depend on what's shown (camera panel, lens panel).
+        applyLocks(rest.lock as LockId[] | undefined);
+        // Let the UI re-apply rules that depend on what's shown or locked (camera panel, lens panel, mode).
         replace(store.get());
         reply({ type: 'fotosim:ack', v, ...snapshot() });
         return sendSize(true);
       }
     }
-  });
+  }
 
   send({ type: 'fotosim:ready', v, version: o.version }, '*');
   sendSize(true);

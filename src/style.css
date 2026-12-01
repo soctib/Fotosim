@@ -658,6 +658,11 @@ header {
   background: var(--accent);
   color: #fff;
 }
+/* Locked by an embedding page (embed API, lock 'mode'). */
+.segmented button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .mode-desc {
   margin: 2px 0 0;
   font-size: 0.8rem;

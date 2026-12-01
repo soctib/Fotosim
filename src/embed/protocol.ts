@@ -372,6 +372,16 @@ export interface ShowConfig {
   controls?: ControlId[];
 }
 
+/**
+ * Functions the user can't change while a config locks them (the page still can, with `set`). Shown but
+ * not operable; touching them says it's fixed for this task.
+ * - 'mode': mode buttons, the mode dial, and on classic film bodies moving the speed dial or aperture
+ *   ring onto or off "A" (that's how those bodies change mode). Hide `allSettings` too: switching to
+ *   simplified mode sets Av.
+ */
+export type LockId = 'mode';
+export const LOCK_IDS: readonly LockId[] = ['mode'];
+
 // ---------------------------------------------------------------------------------------------
 // Messages
 
@@ -406,7 +416,8 @@ export type ParentMessage =
   | (Base<'fotosim:set'> & StatePatch)
   | Base<'fotosim:get'>
   | Base<'fotosim:reset'>
-  | (Base<'fotosim:config'> & { show?: ShowConfig });
+  /** Each config replaces the last one: what it leaves out is shown / unlocked again. */
+  | (Base<'fotosim:config'> & { show?: ShowConfig; lock?: LockId[] });
 
 /** Why a request failed. `field` names the offending field or id where there is one. */
 export type ErrorReason =
@@ -418,7 +429,11 @@ export type ErrorReason =
   | 'simple'
   /** Unknown PartId / ControlId in config. */
   | 'part'
-  | 'control';
+  | 'control'
+  /** Unknown LockId in config. */
+  | 'lock'
+  /** A bug in Fotosim while handling the request; `message` says what. The state may have changed (see the next `get`). */
+  | 'internal';
 
 export interface StateSnapshot {
   state: State;
@@ -433,6 +448,6 @@ export type FotosimMessage =
   | (Base<'fotosim:state'> & StateSnapshot)
   /** Reply to `set`, `reset` and `config`: the state after the change. */
   | (Base<'fotosim:ack'> & StateSnapshot)
-  | (Base<'fotosim:error'> & { reason: ErrorReason; field?: string })
+  | (Base<'fotosim:error'> & { reason: ErrorReason; field?: string; message?: string })
   /** Content height in CSS px, for sizing the iframe: after ready, after config, on every change. */
   | (Base<'fotosim:size'> & { height: number });

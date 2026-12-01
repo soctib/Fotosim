@@ -276,3 +276,60 @@ describe('publicDerived', () => {
     `);
   });
 });
+
+describe('locks', () => {
+  it('validates, applies and replaces the locked set', async () => {
+    const { applyLocks, invalidLock, isLocked } = await import('../src/embed/locks');
+    expect(invalidLock(undefined)).toBeNull();
+    expect(invalidLock(['mode'])).toBeNull();
+    expect(invalidLock('mode')).toEqual({ reason: 'field', field: 'lock' });
+    expect(invalidLock(['mode', 'iso'])).toEqual({ reason: 'lock', field: 'iso' });
+    applyLocks(['mode']);
+    expect(isLocked('mode')).toBe(true);
+    applyLocks(undefined);
+    expect(isLocked('mode')).toBe(false);
+  });
+});
+
+describe('mountEmbed robustness', () => {
+  it('a throwing view still gets a reply, and later user changes still go out', async () => {
+    const { vi } = await import('vitest');
+    const { mountEmbed, STATE_DEBOUNCE_MS } = await import('../src/embed/embed');
+    const { createStore } = await import('../src/state/store');
+    const { setCamera } = await import('../src/state/actions');
+    vi.useFakeTimers();
+    try {
+      const store = createStore(full);
+      let broken = false;
+      const other: number[] = [];
+      store.subscribe(() => {
+        if (broken) throw new Error('render broke');
+      });
+      store.subscribe((s) => other.push(s.camera.aperture));
+      const sent: { type: string; reason?: string; message?: string; id?: unknown }[] = [];
+      const win = new EventTarget() as unknown as Window;
+      const parent = {} as MessageEventSource;
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mountEmbed({
+        store, root: { querySelectorAll: () => [] } as unknown as ParentNode,
+        content: { getBoundingClientRect: () => ({ height: 100 }) } as HTMLElement,
+        version: 't', send: (m) => sent.push(m as never), parent, win,
+      });
+      const post = (data: object) => win.dispatchEvent(Object.assign(new Event('message'), { data: { v: 1, ...data }, source: parent, origin: 'https://x' }));
+
+      broken = true;
+      post({ type: 'fotosim:set', id: 7, camera: { aperture: 8 } });
+      expect(sent[sent.length - 1]).toMatchObject({ type: 'fotosim:error', reason: 'internal', message: 'render broke', id: 7 });
+      expect(other[other.length - 1]).toBe(8); // the other views still ran
+      expect(err).toHaveBeenCalled();
+
+      broken = false;
+      setCamera(store, { aperture: 11 }); // a user change
+      vi.advanceTimersByTime(STATE_DEBOUNCE_MS + 10);
+      expect(sent[sent.length - 1]).toMatchObject({ type: 'fotosim:state' });
+      err.mockRestore();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

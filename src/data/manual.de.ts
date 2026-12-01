@@ -107,7 +107,7 @@ export const CONTROLS: Record<ControlId, ManualEntry> = {
   },
   mode: {
     label: t.controls.mode,
-    text: `Fünf Knöpfe nebeneinander: A (Vollautomatik), P (Programm), Av (Blendenvorwahl), Tv (Zeitvorwahl), M (Manuell); darunter ein Satz, was der Modus tut. Siehe „Modi“. In der Kamera-Ansicht stattdessen das Modusrad (bei klassischen Filmkameras ergibt sich der Modus aus Zeitenrad und Blendenring).`,
+    text: `Fünf Knöpfe nebeneinander: A (Vollautomatik), P (Programm), Av (Blendenvorwahl), Tv (Zeitvorwahl), M (Manuell); darunter ein Satz, was der Modus tut. Siehe „Modi“. In der Kamera-Ansicht stattdessen das Modusrad (bei klassischen Filmkameras ergibt sich der Modus aus Zeitenrad und Blendenring). Eine Aufgabe kann den Modus sperren: dann sind die anderen Knöpfe ausgegraut, Modusrad und die A-Stellungen der Filmkamera-Räder gehen nicht, und es erscheint ${q(t.controls.modeLocked)}. Per \`fotosim:set\` lässt er sich trotzdem ändern.`,
     fields: ['camera.mode'],
   },
   aperture: {
@@ -275,6 +275,7 @@ Gesperrte Regler zeigen ${q(t.controls.autoSetHint)}. Welche Werte die Kamera ge
     text: `- Werte werden auf das gerundet, was eine Kamera anbietet; was gilt, steht in der Antwort.
 - Im vereinfachten Modus sind nur Blende, Belichtungszeit, Brennweite, Fokus-Entfernung, Lichtsituation, die Entfernungen der Elemente und alle \`ui\`-Felder erlaubt – sonst Fehler ${q('simple')}. \`ui: { simple: false }\` im selben Patch schaltet vorher auf alle Einstellungen.
 - Für Aufgaben mit einzelnen Reglern \`ui.controlView = "sliders"\` setzen.
+- Die einbettende Seite kann den Modus für den Nutzer sperren (\`fotosim:config\` mit \`lock: ["mode"]\`); \`set\` ändert ihn weiterhin.
 - Was die Kamera im aktuellen Modus selbst wählt, lässt sich zwar speichern, wirkt aber erst in einem Modus, der es dir überlässt.`,
   },
   {

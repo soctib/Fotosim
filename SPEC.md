@@ -302,9 +302,12 @@ checks in `publicDerived.ts` and tests in `tests/embed.test.ts` keep it in line 
 - **Transport**: `postMessage`, messages `{ type: 'fotosim:<name>', v: 1, id? }`, `id` echoed in the reply. Fotosim only
   listens inside an iframe and only to its parent; it replies to the sender's origin, unsolicited messages go to `'*'`.
 - **Parent → Fotosim**: `set` (patch of camera, scene, ui → `ack` with the resulting state, or `error`), `get`
-  (→ `state`), `reset` (→ `ack`, back to the simplified start), `config { show }` (→ `ack`).
+  (→ `state`), `reset` (→ `ack`, back to the simplified start), `config { show, lock }` (→ `ack`).
 - **Fotosim → parent**: `ready { version }` once; `state` after user changes (debounced 300 ms, flushed on pointerup;
   never as an echo of `set`); `size { height }` after ready, after config and whenever the content height changes.
+- **Every request gets a reply**: a bug while handling one (e.g. a view that throws while re-rendering) answers
+  `error` `'internal'` with the message instead of leaving the page waiting; the store runs every subscriber even if
+  one throws, so the other views and the `state` messages keep working.
 - **`applyPartial()`**: validates the patch (unknown field or bad value → `error` naming the field, nothing changes),
   snaps values to what a camera offers, then runs the UI's own actions on a scratch store (mode first, then body,
   lens and focal length keeping the angle of view, then the rest, scene, autofocus target). In simplified mode only
@@ -317,7 +320,11 @@ checks in `publicDerived.ts` and tests in `tests/embed.test.ts` keep it in line 
 - **Hiding** (`visibility.ts`): `show.parts` / `show.controls` are whitelists; everything else gets
   `data-embed-hidden` (display none), containers that end up empty disappear, and an embed layout takes over (image
   column shrinks to fit, one column per shown block; phones unchanged). Values of hidden controls stay settable. The
-  camera seen from above is all or nothing (part `camera`); without it the slider column shows.
+  camera seen from above is shown whole or not at all (part `camera`); without it the slider column shows.
+- **Locking** (`locks.ts`, `config { lock }`): functions stay visible but the user can't change them; `set` still can.
+  `'mode'` disables the other mode buttons (hint "fest eingestellt"), the mode dial (aria-disabled, message on touch)
+  and, on classic film bodies, moving the speed dial or aperture ring onto or off "A". With body and lens set and their
+  dropdowns hidden, that fixes the camera to the dials the mode leaves the user. Each config replaces show and lock.
 - **Embedded mode**: no localStorage at all (persist.ts switches to an in-memory store), start from the simplified
   setup and wait for messages. The build makes no network requests (no modulepreload polyfill). Always, even
   without a show config: no title (the parent has its own) and a transparent page background, so the parent's shows
