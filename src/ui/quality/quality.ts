@@ -4,12 +4,24 @@
 
 import { de as t, fill } from '../../data/texts.de';
 import type { Derived } from '../../model/derive';
-import { OUTPUT_TARGETS, type OutputTargetId, type OutputView } from '../../model/outputSize';
+import { OUTPUT_TARGETS, type OutputLimit, type OutputTargetId, type OutputView } from '../../model/outputSize';
+import type { ResolutionFactor } from '../../model/resolution';
 import { formatAperture } from '../../model/stops';
 import { setInfo } from '../../state/actions';
 import { rememberFold } from '../../state/persist';
-import type { Store } from '../../state/store';
-import { formatMp } from '../distance';
+import type { InfoKey, Store } from '../../state/store';
+import { formatMp, formatNumber, roundIso } from '../distance';
+
+/** Infobox text per loss (pixels and film are the ceiling, never a loss). */
+const LOSS_INFO: Partial<Record<ResolutionFactor, InfoKey>> = {
+  diffraction: 'lossDiffraction',
+  lens: 'lossLens',
+  defocus: 'lossDefocus',
+  motion: 'lossMotion',
+  shake: 'lossShake',
+  processing: 'lossProcessing',
+  scanner: 'lossScanner',
+};
 
 const SYMBOLS = { sharp: '✓', ok: '~', soft: '✗' } as const;
 
@@ -19,13 +31,18 @@ export function mountQuality(root: HTMLDetailsElement, store: Store): void {
     <summary>${t.outputSize.title}</summary>
     <div class="quality-body">
       <div class="quality-detail">
+        <h3 class="quality-first">${t.resolution.detailTitle}</h3>
         <p class="quality-headline"><b data-role="mp"></b> ${t.resolution.headlineLabel}</p>
         <p class="quality-reached"><span data-role="reached"></span><small data-role="file"></small></p>
         <p class="quality-because" data-role="because"></p>
         <div data-role="losses-block">
-          <h3>${t.resolution.lossesTitle}</h3>
+          <h4>${t.resolution.lossesTitle}</h4>
           <ul class="shares" data-role="losses"></ul>
         </div>
+        <button type="button" class="quality-noise" data-role="noise">
+          <span class="quality-h">${t.noise.title}</span>
+          <b data-role="noise-class"></b> <span data-role="noise-iso"></span><small data-role="noise-shows"></small>
+        </button>
       </div>
       <div class="quality-output">
         <p class="out-summary" data-role="summary"></p>
@@ -44,7 +61,13 @@ export function mountQuality(root: HTMLDetailsElement, store: Store): void {
     root.querySelector(selector)!.addEventListener('pointerenter', () => setInfo(store, key));
   explain('.quality-detail', 'resolution');
   explain('.quality-output', 'output');
+  $('losses').addEventListener('click', (e) => {
+    const factor = (e.target as Element).closest<HTMLElement>('[data-factor]')?.dataset.factor;
+    if (factor) setInfo(store, LOSS_INFO[factor as ResolutionFactor]!);
+  });
+  $('noise').addEventListener('click', () => setInfo(store, 'noise'));
 
+  let shownLosses = '';
   store.subscribe((_, d) => {
     const r = d.resolution;
     $('mp').textContent = fill(t.resolution.megapixels, { value: formatMp(r.effectiveMp) });
@@ -59,8 +82,13 @@ export function mountQuality(root: HTMLDetailsElement, store: Store): void {
         ? fill(t.resolution.fileZoom, { nominal, factor: formatMp(d.zoom.factor) })
         : fill(t.resolution.file, { nominal });
     $('because').textContent = because(d);
+    // Rewritten only when it changes, so a tapped row keeps the keyboard focus.
     const list = losses(d);
-    $('losses').innerHTML = list;
+    if (list !== shownLosses) $('losses').innerHTML = shownLosses = list;
+    $('noise-class').textContent = t.noise[d.noise.cls];
+    $('noise-class').dataset.cls = d.noise.cls;
+    $('noise-iso').textContent = fill(t.noise.equivalentIso, { iso: formatNumber(roundIso(d.noise.equivalentIso)) });
+    $('noise-shows').textContent = t.resolution.noiseShows[d.outputSize.noiseShows];
     $('losses-block').hidden = !list;
     $('summary').textContent = summary(d);
     $('rows').innerHTML = rows(d);
@@ -88,7 +116,7 @@ function losses(d: Derived): string {
     .filter(({ share }) => share >= 0.02)
     .map(
       ({ factor, share }) =>
-        `<li><span>${t.resolution.factors[factor]}</span><span class="share-bar" style="--share:${(share * 100).toFixed(1)}%"></span><span>${Math.round(share * 100)} %</span></li>`,
+        `<li><button type="button" class="share-name" data-factor="${factor}">${t.resolution.factors[factor]}</button><span class="share-bar" style="--share:${(share * 100).toFixed(1)}%"></span><span>${Math.round(share * 100)} %</span></li>`,
     )
     .join('');
 }
@@ -96,10 +124,17 @@ function losses(d: Derived): string {
 function summary(d: Derived): string {
   const o = d.outputSize;
   const ts = t.outputSize;
-  return [
-    o.close ? fill(ts.summaryClose[o.close.verdict === 'sharp' ? 'sharp' : 'ok'], { size: ts.targets[o.close.id] }) : ts.summaryClose.none,
-    o.normal.reason === 'noise' && o.normal.verdict !== 'sharp' ? ts.summaryNormal.grainy : ts.summaryNormal[o.normal.verdict],
-  ].join(' ');
+  const which = (limits: OutputLimit[]) => (limits.length > 1 ? 'both' : limits[0]);
+  const beyond = which(o.closeLimits);
+  const close = o.close
+    ? fill(ts.summaryClose[o.close.verdict === 'sharp' ? 'sharp' : 'ok'], { size: ts.targets[o.close.id], beyond: beyond ? ts.beyond[beyond] : '' })
+    : fill(ts.summaryClose.none, { flaw: ts.flaw[beyond ?? 'resolution'] });
+  const { verdict, limits } = o.normal;
+  const normal =
+    verdict === 'ok' && which(limits) === 'noise'
+      ? ts.summaryNormal.okGrainy
+      : fill(ts.summaryNormal[verdict], { flaw: ts.flaw[which(limits) ?? 'resolution'] });
+  return `${close} ${normal}`;
 }
 
 /** Each screen and print size: verdict up close and at normal distance, and the MP it needs to look sharp. */
@@ -109,8 +144,9 @@ function rows(d: Derived): string {
   const cell = (id: OutputTargetId, view: OutputView) => {
     const r = find(id, view);
     if (!r) return '<td class="na">–</td>';
-    const label = r.reason === 'noise' ? ts.grainy : ts.verdicts[r.verdict];
-    return `<td class="out-${r.verdict}" title="${label}" aria-label="${label}">${SYMBOLS[r.verdict]}</td>`;
+    const label = [ts.verdicts[r.verdict], ...r.limits.map((l) => ts.limitsLong[l])].join(', ');
+    const why = r.limits.length ? ` <small>${r.limits.map((l) => ts.limits[l]).join(ts.and)}</small>` : '';
+    return `<td class="out-${r.verdict}" title="${label}" aria-label="${label}">${SYMBOLS[r.verdict]}${why}</td>`;
   };
   return OUTPUT_TARGETS.map((target) => {
     const need = (find(target.id, 'close') ?? find(target.id, 'normal'))!.sharpMp;

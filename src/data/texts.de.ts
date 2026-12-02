@@ -119,7 +119,7 @@ export const de = {
     scanner: 'Scan',
     builtInLensHint: 'Fest eingebaut.',
     /** Under the list while the theoretical lens is chosen. */
-    theoreticalLensHint: 'Dieses Objektiv kann niemand bauen: Es zeichnet überall perfekt scharf und deckt alle Brennweiten ab. Gut zum Ausprobieren.',
+    theoreticalLensHint: 'Dieses Objektiv kann niemand bauen: Es ist überall perfekt scharf und deckt alle Brennweiten ab. Gut zum Ausprobieren.',
     primeHint: 'Festbrennweite: zoomt nicht.',
     zoomRangeHint: 'Dieses Objektiv: {range}',
     autofocus: 'Fokus nachführen',
@@ -299,11 +299,11 @@ export const de = {
     /** Factors in the loss list (pixels and film are the ceiling, never a loss). */
     factors: {
       pixels: 'Pixelraster',
-      diffraction: 'Beugung',
-      lens: 'Objektiv',
-      defocus: 'Fokus',
-      motion: 'Bewegung',
-      shake: 'Verwacklung',
+      diffraction: 'Beugung (kleine Blende)',
+      lens: 'Objektiv (Schärfe)',
+      defocus: 'Nicht im Fokus',
+      motion: 'Motiv bewegt sich',
+      shake: 'Kamera wackelt',
       processing: 'Rauschfilter',
       film: 'Film',
       scanner: 'Scan',
@@ -312,7 +312,7 @@ export const de = {
     because: {
       pixels: 'Mehr holt dieser Sensor nicht heraus – mehr Detail gibt es nur mit mehr Pixeln oder näher dran.',
       diffraction:
-        'Am meisten kostet die Beugung bei {aperture}: Je weiter abgeblendet, desto weicher wird alles. Etwas weiter öffnen hilft, solange das Objektiv dabei nicht weicher wird.',
+        'Am meisten kostet die Beugung bei {aperture}: Je kleiner die Öffnung (je größer die Blendenzahl), desto weicher wird alles. Eine kleinere Blendenzahl hilft, z.B. f/8 statt f/16. Ganz offen ist allerdings das Objektiv am unschärfsten – meist liegt das schärfste Bild irgendwo dazwischen.',
       lens: 'Am meisten kostet das winzige Handy-Objektiv – daran lässt sich nichts ändern.',
       defocus: 'Am meisten kostet die Unschärfe: Das Motiv liegt nicht genau im Fokus.',
       motion: 'Am meisten kostet die Bewegung des Motivs – eine kürzere Zeit hilft.',
@@ -324,22 +324,29 @@ export const de = {
     },
     /** Interchangeable lenses: what would make the lens draw sharper (model: lensBlurCause). */
     becauseLens: {
-      wideOpen: 'Am meisten kostet das Objektiv: So weit offen ({aperture}) zeichnet es am weichsten – ein, zwei Stufen abblenden hilft.',
-      zoomEnd: 'Am meisten kostet das Objektiv: Am Ende seines Zoombereichs zeichnet es weicher – etwas zur Mitte hin zoomen hilft.',
+      wideOpen: 'Am meisten kostet das Objektiv: So weit offen ({aperture}) ist es am unschärfsten – eine größere Blendenzahl hilft, z.B. f/8.',
+      zoomEnd: 'Am meisten kostet das Objektiv: Am Ende seines Zoombereichs ist es etwas unschärfer – etwas zur Mitte hin zoomen hilft.',
       design: {
-        builtIn: 'Am meisten kostet das Objektiv: Mehr gibt das eingebaute Zoom nicht her – ein größerer Sensor mit einem besseren Objektiv zeichnet schärfer.',
-        kit: 'Am meisten kostet das Objektiv: Mehr gibt dieses günstige Zoom nicht her – Profi-Zooms und Festbrennweiten zeichnen schärfer.',
-        pro: 'Am meisten kostet das Objektiv: Mehr gibt dieses Zoom nicht her – eine Festbrennweite zeichnet schärfer.',
+        builtIn: 'Am meisten kostet das Objektiv: Mehr gibt das eingebaute Zoom nicht her – ein größerer Sensor mit einem besseren Objektiv wird schärfer.',
+        kit: 'Am meisten kostet das Objektiv: Mehr gibt dieses günstige Zoom nicht her – Profi-Zooms und Festbrennweiten sind schärfer.',
+        pro: 'Am meisten kostet das Objektiv: Mehr gibt dieses Zoom nicht her – eine Festbrennweite ist schärfer.',
         theoretical: 'Am meisten kostet das Objektiv.',
         prime:
-          'Am meisten kostet das Objektiv – und mehr gibt kein Objektiv her: Der {medium} löst feiner auf, als selbst sehr gute Objektive zeichnen. Bei so hoher Auflösung ist das normal.',
+          'Am meisten kostet das Objektiv – und mehr gibt kein Objektiv her: Der {medium} zeigt feinere Details, als selbst sehr gute Objektive liefern. Bei so hoher Auflösung ist das normal.',
       },
     },
     medium: { pixels: 'Sensor', film: 'Film' },
     /** Phones have a fixed aperture: diffraction is just the price of tiny pixels. */
     becauseDiffractionPhone:
       'Am meisten kostet die Beugung: Bei so winzigen Pixeln macht sie schon die offene Blende weich – die Grenze kleiner Sensoren.',
-    lossesTitle: 'Verlust durch',
+    detailTitle: 'Detail',
+    lossesTitle: 'Verlust an Detail durch',
+    /** Where noise keeps the photo from looking clean (model: outputSize.noiseShows). */
+    noiseShows: {
+      never: 'Stört in keiner Größe.',
+      close: 'Fällt erst auf, wenn du nah an ein großes Bild gehst.',
+      always: 'Stört auch mit Abstand.',
+    },
   },
 
   outputSize: {
@@ -347,7 +354,7 @@ export const de = {
     size: 'Größe',
     close: 'aus 30 cm',
     normal: 'mit Abstand',
-    need: 'nötig',
+    need: 'MP nötig',
     targets: {
       phone: 'Handy',
       fullHd: 'Full-HD-Monitor',
@@ -360,18 +367,24 @@ export const de = {
       p100x150: '100 × 150 cm',
     },
     verdicts: { sharp: 'gestochen scharf', ok: 'ordentlich', soft: 'weich' },
-    grainy: 'körnig',
-    legend: '✓ gestochen scharf · ~ ordentlich · ✗ weich oder körnig',
+    /** Next to ~ and ✗: what is missing. */
+    limits: { resolution: 'MP', noise: 'Korn' },
+    limitsLong: { resolution: 'zu wenig MP', noise: 'körnig' },
+    /** Joins several limits. */
+    and: '+',
+    legend: '✓ gestochen scharf · ~ ordentlich · ✗ schlecht. MP: zu wenig Detail · Korn: Rauschen stört',
     summaryClose: {
-      sharp: 'Aus der Nähe gestochen scharf bis {size}.',
-      ok: 'Aus der Nähe ordentlich bis {size}.',
-      none: 'Aus der Nähe in jeder Druckgröße weich.',
+      sharp: 'Aus der Nähe gestochen scharf bis {size}{beyond}.',
+      ok: 'Aus der Nähe ordentlich bis {size}{beyond}.',
+      none: 'Aus der Nähe in jeder Druckgröße {flaw}.',
     },
+    beyond: { resolution: ' – größer fehlen MP', noise: ' – größer wird es körnig', both: ' – größer fehlen MP und es wird körnig' },
+    flaw: { resolution: 'weich', noise: 'körnig', both: 'weich und körnig' },
     summaryNormal: {
       sharp: 'Mit Abstand betrachtet reicht es für jede Größe.',
       ok: 'Mit Abstand betrachtet ordentlich in jeder Größe.',
-      soft: 'Auch mit Abstand betrachtet weich.',
-      grainy: 'Mit Abstand betrachtet körnig.',
+      okGrainy: 'Mit Abstand betrachtet etwas körnig, aber scharf genug für jede Größe.',
+      soft: 'Auch mit Abstand betrachtet {flaw}.',
     },
   },
 
@@ -506,6 +519,13 @@ export const de = {
     exposure: 'Belichtung',
     noise: 'Rauschen',
     resolution: 'Effektive Auflösung',
+    lossDiffraction: 'Verlust: Beugung',
+    lossLens: 'Verlust: Objektiv',
+    lossDefocus: 'Verlust: Fokus',
+    lossMotion: 'Verlust: Motiv bewegt sich',
+    lossShake: 'Verlust: Kamera wackelt',
+    lossProcessing: 'Verlust: Rauschfilter',
+    lossScanner: 'Verlust: Scan',
     output: 'Wofür reicht das Foto?',
     scanner: 'Scan',
     graph: 'Schärfekurve',
@@ -556,10 +576,24 @@ export const de = {
       'Zeigt, wie weit die Belichtung des Motivs im Fokus vom Ideal abweicht, in Blendenstufen. Eine Stufe = doppelt bzw. halb so viel Licht.\n\nWas viel heller oder dunkler ist als das Motiv, kann trotzdem ausbrennen (reines Weiß) oder absaufen (Schwarz): Gerade bleibt Zeichnung von {floor} bis {clip} Blendenstufen um die richtige Belichtung – das nennt man Dynamikumfang. Was darüber oder darunter liegt, steht unter dem Kamerabild.',
     noise:
       'Rauschen hängt von ISO und Sensorgröße ab. Ein kleiner Sensor rauscht bei ISO 100 etwa so wie Vollformat bei viel höherer ISO. Handys gleichen einen Teil davon aus: Sie nehmen mehrere Bilder kurz hintereinander auf und verrechnen sie – neuere Handys mehr als ältere.',
+    lossDiffraction:
+      'Licht läuft hinter einer kleinen Öffnung auseinander. Je größer die Blendenzahl (f/11, f/16 …), desto kleiner die Öffnung und desto weicher jedes Detail – auch mit perfektem Objektiv. Gerade: {aperture}.\n\nEs hilft eine kleinere Blendenzahl, z.B. f/8 statt f/16.',
+    lossLens:
+      'Kein Objektiv ist perfekt scharf. Mit weit offener Blende (kleine Blendenzahl) und an den Enden des Zoombereichs ist es am unschärfsten.\n\nEs hilft eine etwas größere Blendenzahl (z.B. f/8 statt f/2.8), zur Mitte hin zu zoomen oder ein schärferes Objektiv.\n\nBei sehr großen Blendenzahlen macht dann die Beugung alles wieder weicher.',
+    lossDefocus:
+      'Das Motiv liegt nicht genau in der Entfernung, auf die scharfgestellt ist.\n\nEs hilft, auf das Motiv scharfzustellen, oder eine größere Blendenzahl: Sie vergrößert den scharfen Bereich.',
+    lossMotion:
+      'Das Motiv bewegt sich während der Belichtung durchs Bild und verwischt – der Rest bleibt scharf. Auch deine eigene Bewegung zählt, zum Beispiel aus dem fahrenden Auto.\n\nEs hilft eine kürzere Zeit. Ein Stativ oder Stabilisator hilft hier nicht.',
+    lossShake:
+      'Deine Hände wackeln während der Belichtung: Das ganze Bild verwischt, auch der Hintergrund.\n\nEs hilft eine kürzere Zeit, der Stabilisator, ein Stativ oder eine kürzere Brennweite.',
+    lossProcessing:
+      'Bei viel Rauschen glättet die Kamera das Bild und wischt dabei feine Details weg. Das Rauschen, das übrig bleibt, steht unter „Rauschen“.\n\nEs hilft mehr Licht auf dem Sensor: längere Zeit oder kleinere Blendenzahl – dann reicht eine niedrigere ISO.',
+    lossScanner:
+      'Der Scan holt nicht alles vom Film herunter.\n\nEs hilft ein besserer Scan.',
     resolution:
       'Wie viel feine Struktur vom Motiv im Fokus wirklich im Foto steckt. Obergrenze: was der Sensor mit perfektem Objektiv schafft – etwa 80 % seiner Pixel, da jedes nur eine Farbe misst. Erreicht und Verluste ergeben zusammen 100 %.\n\n„Effektive Pixel“ im Datenblatt sind etwas anderes: nur die Pixelzahl der Datei.',
     output:
-      'Aus 30 cm (Fotobuch, Abzug, Handy) braucht ein großer Druck viele Pixel. Mit Abstand (so weit, wie das Bild groß ist) genügt jeder Größe dasselbe: etwa {sharpMp} MP.\n\nBildschirme zeigen höchstens ihre eigenen Pixel (6,1″-Handy, nur aus der Hand; 24″ Full HD; 27″ 4K). Aus der Nähe fällt Rauschen mehr auf. „Nötig“: effektive MP für ✓ aus 30 cm.',
+      'Aus 30 cm (Fotobuch, Abzug, Handy) braucht ein großer Druck viele Pixel. Mit Abstand (so weit, wie das Bild groß ist) genügt jeder Größe dasselbe: etwa {sharpMp} MP.\n\nBildschirme zeigen höchstens ihre eigenen Pixel (6,1″-Handy, nur aus der Hand; 24″ Full HD; 27″ 4K). Für ✓ muss zweierlei stimmen: genug effektive MP („MP nötig“ gilt aus 30 cm) und wenig genug Rauschen. Starkes Rauschen kostet eine Stufe; aus der Nähe fällt es mehr auf.',
     scanner:
       'Ein Negativ wird erst durch den Scan zur Datei – und der Scan entscheidet oft, wie viel vom Film übrig bleibt. Der Standard-Scan vom Labor hat nur etwa 6 MP; ein Filmscanner oder eine abfotografierende Digitalkamera holt deutlich mehr heraus, ein Trommelscanner fast alles. Bei Mittelformat bringt der größere Film mehr Pixel bei gleicher Scan-Dichte.',
     graphSimple:

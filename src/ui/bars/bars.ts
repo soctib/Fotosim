@@ -5,7 +5,7 @@ import type { Derived } from '../../model/derive';
 import { EXPOSURE_SLIGHT, EXPOSURE_STRONG } from '../../model/exposure';
 import { setInfo } from '../../state/actions';
 import type { Store } from '../../state/store';
-import { formatNumber } from '../distance';
+import { formatNumber, roundIso } from '../distance';
 
 /** The exposure bar spans ±3 stops; beyond that the marker sticks to the end. */
 const EXPOSURE_RANGE = 3;
@@ -86,10 +86,4 @@ export function mountBars(root: HTMLElement, store: Store): void {
 
     // The file's pixel count as the mark the effective value can't pass.
   });
-}
-
-/** Two significant digits – "ISO 3800" reads better than "ISO 3829". */
-function roundIso(iso: number): number {
-  const p = 10 ** Math.max(0, Math.floor(Math.log10(iso)) - 1);
-  return Math.round(iso / p) * p;
 }

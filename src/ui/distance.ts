@@ -31,3 +31,9 @@ export const formatMp = (mp: number) => formatNumber(mp, mp < 1 ? 2 : mp < 10 ? 
 export function formatNumber(x: number, digits = x > 0 && x < 1 ? 1 : 0): string {
   return nf(digits).format(x);
 }
+
+/** Two significant digits – "ISO 3800" reads better than "ISO 3829". */
+export function roundIso(iso: number): number {
+  const p = 10 ** Math.max(0, Math.floor(Math.log10(iso)) - 1);
+  return Math.round(iso / p) * p;
+}

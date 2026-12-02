@@ -84,7 +84,7 @@ export function publicDerived(d: Derived): P.PublicDerived {
       mainLoss: d.resolution.mainLoss,
     },
     outputSize: {
-      results: d.outputSize.results.map((r) => ({ id: r.id, verdict: r.verdict })),
+      results: d.outputSize.results.map((r) => ({ id: r.id, view: r.view, verdict: r.verdict, limits: [...r.limits] })),
       close: d.outputSize.close && { ...d.outputSize.close },
       normal: d.outputSize.normal.verdict,
     },

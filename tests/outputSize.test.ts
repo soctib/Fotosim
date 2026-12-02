@@ -89,8 +89,21 @@ describe('outputSize()', () => {
     expect(pick(o, 'p10x15', 'close').verdict).toBe('sharp');
     const big = pick(o, 'a3', 'close');
     expect(big.verdict).toBe('ok');
-    expect(big.reason).toBe('noise');
+    expect(big.limits).toEqual(['noise']);
+    expect(o.noiseShows).toBe('close');
+    expect(o.closeLimits).toContain('noise'); // what stops the next larger print
     expect(pick(o, 'a3', 'normal').verdict).toBe('sharp');
+  });
+
+  it('names every limit: too little detail, noise, or both', () => {
+    const both = pick(outputSize(1, 1.5, 9), 'a4', 'close');
+    expect(both).toMatchObject({ verdict: 'soft', limits: ['resolution', 'noise'] });
+    expect(pick(outputSize(1, 1.5, 0), 'a4', 'close').limits).toEqual(['resolution']);
+    const clean = outputSize(300, 1.5, 0);
+    expect(clean.results.every((r) => r.verdict === 'sharp' && r.limits.length === 0)).toBe(true);
+    expect(clean.closeLimits).toEqual([]);
+    expect(clean.noiseShows).toBe('never');
+    expect(outputSize(300, 1.5, 7).noiseShows).toBe('always');
   });
 
   it('derive() reports it for the current photo; digital zoom shrinks it', () => {

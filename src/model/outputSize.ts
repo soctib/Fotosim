@@ -24,6 +24,9 @@ export type OutputTargetId = 'phone' | 'fullHd' | 'uhd' | 'p10x15' | 'p13x18' | 
 export type OutputView = 'close' | 'normal';
 export type OutputVerdict = 'sharp' | 'ok' | 'soft';
 
+/** What a verdict below sharp comes from: too little detail, or noise that shows at this size. */
+export type OutputLimit = 'resolution' | 'noise';
+
 interface ScreenTarget {
   id: OutputTargetId;
   kind: 'screen';
@@ -58,8 +61,8 @@ export interface OutputResult {
   id: OutputTargetId;
   view: OutputView;
   verdict: OutputVerdict;
-  /** What pulled the verdict down; null when sharp. */
-  reason: 'resolution' | 'noise' | null;
+  /** Everything that keeps it from sharp (both can); empty when sharp. */
+  limits: OutputLimit[];
   /** Effective megapixels needed to look sharp here (noise aside). */
   sharpMp: number;
 }
@@ -68,6 +71,10 @@ export interface OutputSize {
   results: OutputResult[];
   /** Largest print (not screen) that is sharp up close, else the largest that's ok, else null. */
   close: { id: OutputTargetId; verdict: OutputVerdict } | null;
+  /** What limits the next larger print up close (all prints: the smallest one); empty when none is larger. */
+  closeLimits: OutputLimit[];
+  /** Where noise keeps the photo from sharp: nowhere, only up close, or at normal distance too. */
+  noiseShows: 'never' | 'close' | 'always';
   /** The verdict at normal distance (the same for every print size, see above) – the largest print's. */
   normal: OutputResult;
 }
@@ -89,15 +96,15 @@ export function megapixelsForDiagonal(diagonalPx: number, aspect: number): numbe
 
 const LEVELS: OutputVerdict[] = ['sharp', 'ok', 'soft'];
 
-function judge(have: number, sharpPx: number, okPx: number, noiseStops: number): Pick<OutputResult, 'verdict' | 'reason'> {
+function judge(have: number, sharpPx: number, okPx: number, noiseStops: number): Pick<OutputResult, 'verdict' | 'limits'> {
   let level = have >= sharpPx ? 0 : have >= okPx ? 1 : 2;
-  let reason: OutputResult['reason'] = level > 0 ? 'resolution' : null;
+  const limits: OutputLimit[] = level > 0 ? ['resolution'] : [];
   const noise = classifyNoise(noiseStops);
-  if ((noise === 'high' || noise === 'veryHigh') && level < 2) {
-    level++;
-    reason = 'noise';
+  if (noise === 'high' || noise === 'veryHigh') {
+    level = Math.min(2, level + 1);
+    limits.push('noise');
   }
-  return { verdict: LEVELS[level], reason };
+  return { verdict: LEVELS[level], limits };
 }
 
 /**
@@ -138,9 +145,12 @@ export function outputSize(effectiveMp: number, aspect: number, noiseIndexStops:
   const closePrints = results.filter((r) => r.view === 'close' && prints.has(r.id));
   const largest = (v: OutputVerdict) => closePrints.filter((r) => r.verdict === v).pop();
   const best = largest('sharp') ?? largest('ok');
+  const noisy = (view: OutputView) => results.some((r) => r.view === view && r.limits.includes('noise'));
   return {
     results,
     close: best ? { id: best.id, verdict: best.verdict } : null,
+    closeLimits: closePrints[best ? closePrints.indexOf(best) + 1 : 0]?.limits ?? [],
+    noiseShows: noisy('normal') ? 'always' : noisy('close') ? 'close' : 'never',
     normal: results.filter((r) => r.view === 'normal').pop()!,
   };
 }

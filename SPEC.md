@@ -42,13 +42,15 @@ Light situation and a **"Gegenlicht"** (backlight) toggle, plus one compact row 
   medium's ceiling – what the sensor (colour filter included) or the film delivers with a perfect lens and
   technique ("57 % von dem, was der Sensor schafft: 37 MP"), and the file's pixels (after zoom: what's left;
   film: the scan's). Reaching the ceiling is never called a loss.
-- A tip on the largest loss (none below 10 % total), then "Verlust durch": each other factor's share of the
+- A tip on the largest loss (none below 10 % total), then "Verlust an Detail durch" (tap a row: what it is and what helps, in the infobox): each other factor's share of the
   ceiling (b_i² / b²); with the share reached they sum to 100 %. Film: the scan is a loss.
   When the lens is the largest loss, the tip says what would help (model `lensBlurCause`): stop down
   (aperture aberrations ≥ 30 % of the lens blur²), zoom towards the middle (zoom-end penalty ≥ 20 %), or
   else only a sharper lens – cheap zoom → f/2.8 zoom/prime, f/2.8 zoom → prime; with the prime, the medium simply
   outresolves any lens. Phones: their lens is fixed, nothing to change.
-- Table of screens and prints: verdict up close (30 cm) and at normal distance (✓ / ~ / ✗), and the effective MP
+- Under the detail, "Rauschen": the noise bar's verdict and where it shows (nowhere, only up close, always).
+- Table of screens and prints: verdict up close (30 cm) and at normal distance (✓ / ~ / ✗) with what keeps it from ✓
+  ("MP" too little detail, "Korn" noise, or both; `OutputResult.limits`), and the effective MP
   needed for ✓ up close, with a one-sentence summary and a one-line symbol legend. All other explanation lives
   in the infobox: hovering (or tapping) the left half shows "Effektive Auflösung", the right half "Wofür reicht
   das Foto?". Infobox texts may contain paragraphs ("\n\n").

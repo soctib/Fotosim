@@ -63,8 +63,9 @@ export const PARTS: Record<PartId, ManualEntry> = {
     label: t.outputSize.title,
     text: `Aufklappbarer Kasten unter dem Kamerabild. Nicht im vereinfachten Modus.
 - Oben die **effektive Auflösung** des Motivs im Fokus (${q('21 MP effektive Auflösung')}): wie viel echtes Detail im Foto steckt, als Anteil dessen, was Sensor oder Film schaffen, und die Pixel der Datei (bzw. des Scans).
-- Ein Satz zum größten Verlust (z.B. Beugung, Objektiv, Fokus, Bewegung, Verwacklung, Rauschfilter, Scan) und die Liste ${q(t.resolution.lossesTitle)} mit Prozenten.
-- Eine Tabelle mit Bildschirmen und Druckgrößen (${q(t.outputSize.targets.phone)} … ${q(t.outputSize.targets.p100x150)}): ✓ gestochen scharf, ~ ordentlich, ✗ weich oder körnig, jeweils ${q(t.outputSize.close)} und ${q(t.outputSize.normal)}, dazu die nötigen MP; darunter ein Satz wie ${q('Aus der Nähe gestochen scharf bis A4.')}`,
+- Ein Satz zum größten Verlust und die Liste ${q(t.resolution.lossesTitle)} mit Prozenten (${[t.resolution.factors.diffraction, t.resolution.factors.lens, t.resolution.factors.defocus, t.resolution.factors.motion, t.resolution.factors.shake, t.resolution.factors.processing, t.resolution.factors.scanner].map(q).join(', ')}); eine Zeile antippen erklärt sie im Kasten ${q(t.infoFolded)}.
+- Darunter ${q(t.noise.title)}: dasselbe Urteil wie der Balken und ob es stört (${q(t.resolution.noiseShows.close)}).
+- Eine Tabelle mit Bildschirmen und Druckgrößen (${q(t.outputSize.targets.phone)} … ${q(t.outputSize.targets.p100x150)}): ✓ gestochen scharf, ~ ordentlich, ✗ schlecht, bei ~ und ✗ mit dem Grund (${q(t.outputSize.limits.resolution)}: zu wenig Detail, ${q(t.outputSize.limits.noise)}: Rauschen), jeweils ${q(t.outputSize.close)} und ${q(t.outputSize.normal)}, dazu ${q(t.outputSize.need)} – nur eine der beiden Bedingungen; darunter ein Satz wie ${q('Aus der Nähe gestochen scharf bis A4.')}`,
   },
   scene: {
     label: t.controls.sectionScene,

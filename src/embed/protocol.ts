@@ -293,8 +293,11 @@ export interface PublicDerived {
     mainLoss: ResolutionFactor | null;
   };
   outputSize: {
-    /** Every screen and print size with its verdict, viewed up close. */
-    results: { id: OutputTargetId; verdict: OutputVerdict }[];
+    /**
+     * Every screen and print size, from 30 cm ('close') and at normal distance, with its verdict and what keeps
+     * it from sharp (too little detail, noise, both).
+     */
+    results: { id: OutputTargetId; view: 'close' | 'normal'; verdict: OutputVerdict; limits: ('resolution' | 'noise')[] }[];
     /** Largest print that's sharp up close, else the largest that's ok, else null. */
     close: { id: OutputTargetId; verdict: OutputVerdict } | null;
     /** The verdict at normal viewing distance. */
