@@ -302,7 +302,9 @@ checks in `publicDerived.ts` and tests in `tests/embed.test.ts` keep it in line 
 - **Transport**: `postMessage`, messages `{ type: 'fotosim:<name>', v: 1, id? }`, `id` echoed in the reply. Fotosim only
   listens inside an iframe and only to its parent; it replies to the sender's origin, unsolicited messages go to `'*'`.
 - **Parent → Fotosim**: `set` (patch of camera, scene, ui → `ack` with the resulting state, or `error`), `get`
-  (→ `state`), `reset` (→ `ack`, back to the simplified start), `config { show, lock }` (→ `ack`).
+  (→ `state`), `reset` (→ `ack`, back to the simplified start), `config { show, lock }` (→ `ack`; each config
+  replaces the last). `state` and `ack` carry `{ state, derived, config }`, `config` being the one in force (`{}`
+  before any).
 - **Fotosim → parent**: `ready { version }` once; `state` after user changes (debounced 300 ms, flushed on pointerup;
   never as an echo of `set`); `size { height }` after ready, after config and whenever the content height changes.
 - **Every request gets a reply**: a bug while handling one (e.g. a view that throws while re-rendering) answers
@@ -331,13 +333,14 @@ checks in `publicDerived.ts` and tests in `tests/embed.test.ts` keep it in line 
   through; panels keep their colors and `color-scheme` keeps following the system (a parent with a different one gets
   an opaque canvas behind the iframe).
 - **Self-description** (`describe.ts`, `data/manual.de.ts`): the build writes `dist/describe.json` next to
-  `index.html` – `{ v, fotosim: "<version>+<commit>[-dirty]", manual, patchSchema }`, not part of the app bundle. `manual`
+  `index.html` – `{ v, fotosim: "<version>+<commit>[-dirty]", manual, patchSchema, configSchema }`, not part of the app bundle. `manual`
   is German Markdown for an assistant that explains Fotosim without seeing it: every part and control (on-screen label
   from `texts.de.ts`, how it's operated, the state fields it sets), gestures, simplified mode, the camera seen from
   above, modes, outputs, phone layout, state ↔ screen. `patchSchema` is a JSON Schema of `StatePatch` built from
   protocol.ts, with German descriptions that say what simplified mode allows (usable as an LLM tool's input schema).
+  `configSchema` does the same for the body of `config` (`show.parts`, `show.controls`, `lock`, enums from the id lists).
   `tests/describe.test.ts`: an entry per PartId/ControlId, named fields exist, schema keys = what `set` accepts, every
-  schema value is accepted, and the simplified-mode notes match `applyPartial`.
+  schema value is accepted, the simplified-mode notes match `applyPartial`, and the config enums = what `config` accepts.
 
 ## Architecture
 

@@ -432,7 +432,7 @@ export type ParentMessage =
   | Base<'fotosim:get'>
   | Base<'fotosim:reset'>
   /** Each config replaces the last one: what it leaves out is shown / unlocked again. */
-  | (Base<'fotosim:config'> & { show?: ShowConfig; lock?: LockId[] });
+  | (Base<'fotosim:config'> & EmbedConfig);
 
 /** Why a request failed. `field` names the offending field or id where there is one. */
 export type ErrorReason =
@@ -450,9 +450,17 @@ export type ErrorReason =
   /** A bug in Fotosim while handling the request; `message` says what. The state may have changed (see the next `get`). */
   | 'internal';
 
+/** The body of fotosim:config. */
+export interface EmbedConfig {
+  show?: ShowConfig;
+  lock?: LockId[];
+}
+
 export interface StateSnapshot {
   state: State;
   derived: PublicDerived;
+  /** The config in force, as last sent (`{}` before any config). */
+  config: EmbedConfig;
 }
 
 /** Fotosim → parent. */

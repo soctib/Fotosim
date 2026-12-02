@@ -342,3 +342,38 @@ describe('mountEmbed robustness', () => {
     }
   });
 });
+
+describe('mountEmbed config', () => {
+  it('reports the config in force in every reply; each config replaces the last', async () => {
+    const { mountEmbed } = await import('../src/embed/embed');
+    const { createStore } = await import('../src/state/store');
+    const { isLocked } = await import('../src/embed/locks');
+    const { vi } = await import('vitest');
+    vi.stubGlobal('document', { body: { classList: { toggle: () => {} } } });
+    const sent: { type: string; config?: unknown; reason?: string }[] = [];
+    const win = new EventTarget() as unknown as Window;
+    const parent = {} as MessageEventSource;
+    mountEmbed({
+      store: createStore(full), root: { querySelectorAll: () => [] } as unknown as ParentNode,
+      content: { getBoundingClientRect: () => ({ height: 100 }) } as HTMLElement,
+      version: 't', send: (m) => sent.push(m as never), parent, win,
+    });
+    const post = (data: object) => win.dispatchEvent(Object.assign(new Event('message'), { data: { v: 1, ...data }, source: parent, origin: 'https://x' }));
+    const last = () => sent.filter((m) => m.type !== 'fotosim:size').pop()!;
+
+    post({ type: 'fotosim:get' });
+    expect(last()).toMatchObject({ type: 'fotosim:state', config: {} });
+    const cfg = { show: { parts: ['image', 'controls'], controls: ['aperture'] }, lock: ['mode'] };
+    post({ type: 'fotosim:config', ...cfg });
+    expect(last()).toMatchObject({ type: 'fotosim:ack', config: cfg });
+    expect(isLocked('mode')).toBe(true);
+    post({ type: 'fotosim:config', show: { parts: ['nope'] } });
+    expect(last()).toMatchObject({ type: 'fotosim:error', reason: 'part' });
+    post({ type: 'fotosim:get' });
+    expect(last().config).toEqual(cfg); // a rejected config changes nothing
+    post({ type: 'fotosim:config' });
+    expect(last()).toMatchObject({ type: 'fotosim:ack', config: {} });
+    expect(isLocked('mode')).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});

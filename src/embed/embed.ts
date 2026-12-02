@@ -4,7 +4,7 @@ import { applySimple } from '../state/actions';
 import { initialState, type AppState, type Store } from '../state/store';
 import { applyPartial, publicState } from './applyPartial';
 import { applyLocks, invalidLock } from './locks';
-import { PROTOCOL_VERSION, type FotosimMessage, type LockId, type ShowConfig, type StateSnapshot } from './protocol';
+import { PROTOCOL_VERSION, type EmbedConfig, type FotosimMessage, type LockId, type ShowConfig, type StateSnapshot } from './protocol';
 import { publicDerived } from './publicDerived';
 import { applyShow, invalidShow } from './visibility';
 
@@ -44,7 +44,12 @@ export function mountEmbed(o: EmbedOptions): void {
   const { store } = o;
   const v = PROTOCOL_VERSION;
 
-  const snapshot = (): StateSnapshot => ({ state: publicState(store.get()), derived: publicDerived(store.derived()) });
+  let config: EmbedConfig = {};
+  const snapshot = (): StateSnapshot => ({
+    state: publicState(store.get()),
+    derived: publicDerived(store.derived()),
+    config: structuredClone(config),
+  });
 
   // Our own changes (set, reset, config) are answered with an ack; only the user's go out as `state`.
   let ours = false;
@@ -121,6 +126,7 @@ export function mountEmbed(o: EmbedOptions): void {
         if (bad) return reply({ type: 'fotosim:error', v, ...bad });
         applyShow(o.root, rest.show as ShowConfig | undefined);
         applyLocks(rest.lock as LockId[] | undefined);
+        config = structuredClone(rest) as EmbedConfig;
         // Let the UI re-apply rules that depend on what's shown or locked (camera panel, lens panel, mode).
         replace(store.get());
         reply({ type: 'fotosim:ack', v, ...snapshot() });

@@ -3,6 +3,7 @@
 // - manual: German Markdown, from data/manual.de.ts (labels from texts.de.ts).
 // - patchSchema: JSON Schema of `StatePatch` (the body of fotosim:set without type/v/id), with German
 //   descriptions, usable as an LLM tool's input schema. Built from protocol.ts, so it can't drift.
+// - configSchema: the same for the body of fotosim:config (show/hide parts and controls, locks).
 
 import { CAMERA_LENSES } from '../data/cameraLenses';
 import { CONTROLS, MANUAL_INTRO, PARTS, SECTIONS, type ManualEntry } from '../data/manual.de';
@@ -17,6 +18,7 @@ import {
   ISOS,
   LENS_IDS,
   LIGHT_PRESET_IDS,
+  LOCK_IDS,
   MODES,
   MOTIONS,
   PROGRAM_SHIFT_RANGE,
@@ -28,6 +30,7 @@ import {
   type ControlId,
   type PartId,
 } from './protocol';
+import { CONTROL_IDS, PART_IDS } from './visibility';
 
 export interface Description {
   v: typeof PROTOCOL_VERSION;
@@ -35,6 +38,7 @@ export interface Description {
   fotosim: string;
   manual: string;
   patchSchema: JsonSchema;
+  configSchema: JsonSchema;
 }
 
 type JsonSchema = { [k: string]: unknown };
@@ -163,6 +167,42 @@ export function patchSchema(): JsonSchema {
   };
 }
 
+export function configSchema(): JsonSchema {
+  return {
+    type: 'object',
+    additionalProperties: false,
+    description:
+      'Was die Seite zeigt und was gesperrt ist (Nachricht fotosim:config). Jede Konfiguration ersetzt die vorige komplett: Was fehlt, ist wieder sichtbar bzw. entsperrt; {} zeigt alles und entsperrt alles. Die aktuelle Konfiguration steht in jeder Antwort unter config.',
+    properties: {
+      show: {
+        type: 'object',
+        additionalProperties: false,
+        description:
+          'Positivliste: Nur was genannt ist, wird gezeigt, alles andere ist ganz ausgeblendet. show = {} zeigt alles. Die Teile und Bedienelemente erklärt die Anleitung. Der Titel ist eingebettet ohnehin ausgeblendet.',
+        properties: {
+          parts: {
+            type: 'array',
+            items: { enum: [...PART_IDS] },
+            description: 'Gezeigte Teile der Seite. Weggelassen = alle Teile.',
+          },
+          controls: {
+            type: 'array',
+            items: { enum: [...CONTROL_IDS] },
+            description:
+              'Gezeigte Bedienelemente (Regler-Spalte und Szene). Weggelassen = alle Bedienelemente der gezeigten Teile. Einzelne Regler wie Blende, Zeit, ISO, Blitz und Fokus gibt es nur mit ui.controlView = "sliders" (fotosim:set).',
+          },
+        },
+      },
+      lock: {
+        type: 'array',
+        items: { enum: [...LOCK_IDS] },
+        description:
+          'Gesperrte Funktionen: sichtbar, aber der Lernende kann sie nicht ändern (fotosim:set kann es weiterhin). mode = Modus (Tasten, Moduswahlrad, bei Filmkameras „A“ an Zeitrad und Blendenring). Dazu allSettings ausblenden, denn der vereinfachte Modus stellt Av ein.',
+      },
+    },
+  };
+}
+
 const entry = (id: string, e: ManualEntry) =>
   `### ${e.label} (\`${id}\`)\n\n${e.text}${e.fields ? `\n\nZustand: ${e.fields.map((f) => `\`${f}\``).join(', ')}` : ''}`;
 
@@ -176,5 +216,5 @@ export function manual(): string {
 }
 
 export function describe(build: string): Description {
-  return { v: PROTOCOL_VERSION, fotosim: build, manual: manual(), patchSchema: patchSchema() };
+  return { v: PROTOCOL_VERSION, fotosim: build, manual: manual(), patchSchema: patchSchema(), configSchema: configSchema() };
 }

@@ -1,8 +1,10 @@
 import { describe as group, expect, it } from 'vitest';
 import { CONTROLS, PARTS } from '../src/data/manual.de';
 import { applyPartial, publicState } from '../src/embed/applyPartial';
-import { describe, patchSchema } from '../src/embed/describe';
-import { CONTROL_IDS, PART_IDS } from '../src/embed/visibility';
+import { configSchema, describe, patchSchema } from '../src/embed/describe';
+import { invalidLock } from '../src/embed/locks';
+import { LOCK_IDS } from '../src/embed/protocol';
+import { CONTROL_IDS, invalidShow, PART_IDS } from '../src/embed/visibility';
 import { applySimple } from '../src/state/actions';
 import { initialState, type AppState } from '../src/state/store';
 
@@ -60,6 +62,19 @@ group('describe', () => {
     for (const [k, p] of Object.entries(props(['scene', 'elements', '[]']))) {
       if (k !== 'id') check({ scene: { elements: [{ id: 'person1', [k]: sample(p) }] } }, p, `scene.elements.${k}`);
     }
+  });
+
+  it('the config schema lists exactly the ids config accepts', () => {
+    const c = configSchema() as Schema;
+    const show = c.properties!.show;
+    expect(Object.keys(c.properties!).sort()).toEqual(['lock', 'show']);
+    expect(Object.keys(show.properties!).sort()).toEqual(['controls', 'parts']);
+    expect(show.properties!.parts.items!.enum).toEqual([...PART_IDS]);
+    expect(show.properties!.controls.items!.enum).toEqual([...CONTROL_IDS]);
+    expect(c.properties!.lock.items!.enum).toEqual([...LOCK_IDS]);
+    expect(invalidShow({ parts: show.properties!.parts.items!.enum, controls: show.properties!.controls.items!.enum })).toBeNull();
+    expect(invalidLock(c.properties!.lock.items!.enum)).toBeNull();
+    expect(describe('t').configSchema).toEqual(c);
   });
 
   it('is plain JSON and German', () => {

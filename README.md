@@ -37,7 +37,7 @@ setzen, nur die nötigen Teile zeigen (z. B. Kamerabild und Blende) und zurückl
 speichert Fotosim nichts im Browser. Der Vertrag mit allen Nachrichten, Einheiten und erlaubten Werten steht in
 [`src/embed/protocol.ts`](src/embed/protocol.ts); zum Ausprobieren `npm run dev` und dann `/embed-test.html` öffnen.
 Der Build legt neben `index.html` eine `describe.json` ab: eine Anleitung für KI-Assistenten, die Fotosim erklären
-oder steuern, ohne den Bildschirm zu sehen, und ein JSON-Schema für `fotosim:set`.
+oder steuern, ohne den Bildschirm zu sehen, und je ein JSON-Schema für `fotosim:set` und `fotosim:config`.
 
 ```js
 const frame = document.querySelector('iframe');
