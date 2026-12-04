@@ -1,11 +1,12 @@
-// Vertical exposure, noise and movement bars. Pure output of derive().
+// Vertical exposure, noise and movement bars, plus the flash share while the flash is on. Pure output of derive().
 
 import { de as t, fill } from '../../data/texts.de';
 import type { Derived } from '../../model/derive';
 import { EXPOSURE_SLIGHT, EXPOSURE_STRONG } from '../../model/exposure';
+import { GHOST_FULL, GHOST_INVISIBLE } from '../../model/flash';
 import { setInfo } from '../../state/actions';
 import type { Store } from '../../state/store';
-import { formatNumber, roundIso } from '../distance';
+import { formatBurst, formatNumber, percent, roundIso } from '../distance';
 
 /** The exposure bar spans ±3 stops; beyond that the marker sticks to the end. */
 const EXPOSURE_RANGE = 3;
@@ -47,6 +48,14 @@ export function mountBars(root: HTMLElement, store: Store): void {
       <span class="bar-track"><span class="bar-fill"></span><span class="bar-limit" style="--pos:${movementPct(1)}%"></span></span>
       <span class="bar-value"></span>
       <span class="bar-class"></span>
+    </button>
+    <button type="button" class="bar bar-flash" data-info="flashShare" hidden>
+      <span class="bar-title">${t.flashBar.title}</span>
+      <span class="bar-track"><span class="bar-fill"></span>${[GHOST_FULL, GHOST_INVISIBLE]
+        .map((ambient) => `<span class="bar-limit" style="--pos:${(1 - ambient) * 100}%"></span>`)
+        .join('')}</span>
+      <span class="bar-value"></span>
+      <span class="bar-class"></span>
     </button>`;
 
   const exp = root.querySelector<HTMLElement>('.bar-exposure')!;
@@ -55,6 +64,8 @@ export function mountBars(root: HTMLElement, store: Store): void {
   noise.addEventListener('click', () => setInfo(store, 'noise'));
   const movement = root.querySelector<HTMLElement>('.bar-movement')!;
   movement.addEventListener('click', () => setInfo(store, 'movement'));
+  const flash = root.querySelector<HTMLElement>('.bar-flash')!;
+  flash.addEventListener('click', () => setInfo(store, 'flashShare'));
 
   store.subscribe((_s, d: Derived) => {
     const off = d.exposureOffsetStops;
@@ -83,6 +94,16 @@ export function mountBars(root: HTMLElement, store: Store): void {
     movement.querySelector('.bar-value')!.textContent = subj
       ? fill(t.movement.value, { name: t.elements[subj.id], speed: formatNumber(kmh, kmh < 1 ? 1 : 0) })
       : t.movement.none;
+
+    // Flash: the subject's share of flash light; the ghost marks at 75 % and 95 %.
+    flash.hidden = !d.flash;
+    const ff = d.flash && d.subject ? d.elements.find((e) => e.id === d.subject!.id)?.flashFreeze : null;
+    flash.dataset.cls = ff?.cls ?? 'clean';
+    flash.classList.toggle('empty', !ff);
+    flash.querySelector<HTMLElement>('.bar-fill')!.style.setProperty('--fill', ff ? `${Math.max(2, ff.share * 100)}%` : '0%');
+    flash.querySelector('.bar-class')!.textContent = ff ? t.flashBar[ff.cls] : '';
+    flash.querySelector('.bar-value')!.textContent =
+      ff && d.flash ? fill(t.flashBar.value, { share: percent(ff.share), burst: formatBurst(d.flash.durationS) }) : t.flashBar.none;
 
     // The file's pixel count as the mark the effective value can't pass.
   });

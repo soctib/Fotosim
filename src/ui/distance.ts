@@ -37,3 +37,18 @@ export function roundIso(iso: number): number {
   const p = 10 ** Math.max(0, Math.floor(Math.log10(iso)) - 1);
   return Math.round(iso / p) * p;
 }
+
+/** A share 0…1 as "93 %"; below 10 % with one decimal. */
+export const percent = (x: number) => `${formatNumber(x * 100, x < 0.1 ? 1 : 0)} %`;
+
+/** A flash burst like a speedlight's spec: 1/x with x to two significant digits ("1/2500 s"). */
+export function formatBurst(s: number): string {
+  const x = 1 / s;
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1);
+  return `1/${Math.round(x / step) * step} s`;
+}
+
+/** Flash power as on a speedlight's display: "1/16" (null at practically full power). */
+export function flashPowerFraction(reductionStops: number): string | null {
+  return reductionStops < 0.25 ? null : `1/${Math.round(2 ** reductionStops)}`;
+}

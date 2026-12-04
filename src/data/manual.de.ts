@@ -53,11 +53,12 @@ export const PARTS: Record<PartId, ManualEntry> = {
     fields: ['camera.focusDistanceM', 'camera.afTarget', 'ui.loupe', 'scene.lightPresetId'],
   },
   bars: {
-    label: `${t.exposure.title} · ${t.noise.title} · ${t.movement.title}`,
-    text: `Drei Balken rechts neben dem Kamerabild (am schmalen Handy als flacher Streifen darunter). Nicht im vereinfachten Modus.
+    label: `${t.exposure.title} · ${t.noise.title} · ${t.movement.title} · ${t.flashBar.title}`,
+    text: `Drei Balken (mit Blitz vier) rechts neben dem Kamerabild (ist neben dem Bild zu wenig Platz, etwa am Handy, als flacher Streifen darunter). Nicht im vereinfachten Modus.
 - ${q(t.exposure.title)}: Abweichung von der richtigen Belichtung des Motivs im Fokus, in Blendenstufen; Marken bei ±1 (leicht) und ±2 (stark). Text: ${q(t.exposure.ok)}, ${q(t.exposure.slightUnder)} …
 - ${q(t.noise.title)}: ${q(t.noise.low)}, ${q(t.noise.medium)}, ${q(t.noise.high)}, ${q(t.noise.veryHigh)}, mit ${q('entspricht ISO … an Vollformat')}.
-- ${q(t.movement.title)}: wie stark das Motiv im Fokus durch seine Bewegung (relativ zu dir) verwischt, mit km/h. ${q(t.movement.sharp)} bis ${q(t.movement.strong)}. Verwacklung der Hand gehört nicht dazu, die zeigt die Belichtungszeit.`,
+- ${q(t.movement.title)}: wie stark das Motiv im Fokus durch seine Bewegung (relativ zu dir) verwischt, mit km/h. ${q(t.movement.sharp)} bis ${q(t.movement.strong)}. Verwacklung der Hand gehört nicht dazu, die zeigt die Belichtungszeit.
+- ${q(t.flashBar.title)} (nur wenn der Blitz auslöst): wie viel vom Licht auf dem Motiv im Fokus vom Blitz kommt, 0–100 %, mit Marken bei 75 % und 95 %. Der kurze Blitz friert ein, das übrige Umgebungslicht legt während der ganzen Belichtungszeit ein verwischtes Geisterbild darüber. Text: ${q(t.flashBar.clean)} (ab 95 %), ${q(t.flashBar.faintGhost)}, ${q(t.flashBar.ghost)} (unter 75 %), ${q(t.flashBar.ambient)} oder ${q(t.flashBar.outOfReach)} (unter 25 %; bei voller Leistung heißt das: zu weit weg). Darunter der Anteil und wie lang der Blitz leuchtet (${q('93 % Blitzlicht · 1/2550 s')}); antippen nennt auch die Leistung. Mehr ISO, offenere Blende oder längere Zeit machen das Umgebungslicht heller: Die Kamera drosselt den Blitz, sein Anteil sinkt, ein bewegtes Motiv wird unschärfer. Größere Entfernung senkt das Blitzlicht. Gehört zum Teil bars.`,
   },
   quality: {
     label: t.outputSize.title,

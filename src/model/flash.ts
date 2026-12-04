@@ -60,6 +60,20 @@ export function ghostVisibility(ambientShare: number): number {
 }
 
 /**
+ * What the flash share means for the picture: no ghost (≤ 5 % ambient), a faint one (< 25 %), a full
+ * ghost, or the flash hardly matters (< 25 % of the light): the ambient light dominates, or – at full
+ * power – the subject is simply out of the flash's reach.
+ */
+export type FlashFreezeClass = 'clean' | 'faintGhost' | 'ghost' | 'ambient' | 'outOfReach';
+export function classifyFlashFreeze(share: number, powerReductionStops: number): FlashFreezeClass {
+  const ambient = 1 - share;
+  if (ambient <= GHOST_INVISIBLE) return 'clean';
+  if (ambient < GHOST_FULL) return 'faintGhost';
+  if (share >= GHOST_FULL) return 'ghost';
+  return powerReductionStops <= 0 ? 'outOfReach' : 'ambient';
+}
+
+/**
  * Movement blur with flash: the flash's share of the light is frozen by the short burst, the rest
  * (ambient light) smears over the whole shutter time – a ghost as bright as its share. A faint ghost
  * (a few per cent of the light) doesn't show; a strong one makes the picture look smeared as without

@@ -5,7 +5,7 @@ import { de as t, fill } from '../../data/texts.de';
 import { entrancePupilMm } from '../../model/cameraPanel';
 import { formatAperture, formatShutter } from '../../model/stops';
 import type { InfoKey, Store } from '../../state/store';
-import { formatMeterRange, formatMp, formatNumber } from '../distance';
+import { flashPowerFraction, formatBurst, formatMeterRange, formatMp, formatNumber, percent } from '../distance';
 
 /** Stops to the nearest half: "14", "13,5". */
 const stops = (x: number) => {
@@ -36,6 +36,7 @@ export function mountInfobox(root: HTMLDetailsElement, store: Store): void {
             : state.ui.infoKey;
     title.textContent = t.infoTitles[key];
     const aperture = formatAperture(d.settings.aperture);
+    const flashFreeze = d.subject ? d.elements.find((e) => e.id === d.subject!.id)?.flashFreeze : null;
     const filled = fill(t.info[key], {
       aperture,
       maxAperture: formatAperture(d.maxAperture),
@@ -49,6 +50,9 @@ export function mountInfobox(root: HTMLDetailsElement, store: Store): void {
       clip: signedStops(d.dynamicRange.clipStops),
       floor: signedStops(d.dynamicRange.floorStops),
       pupil: `${formatNumber(entrancePupilMm(d.settings.focalLengthMm, d.maxAperture), 0)} mm`,
+      share: flashFreeze ? percent(flashFreeze.share) : '–',
+      power: d.flash ? (flashPowerFraction(d.flash.powerReductionStops) ?? t.flashBar.powerFull) : '–',
+      burst: d.flash ? formatBurst(d.flash.durationS) : '–',
       sharpMp: formatMp(d.outputSize.results.find((x) => x.id === 'a4' && x.view === 'normal')!.sharpMp),
     });
     // Paragraphs: "\n\n" in the texts.

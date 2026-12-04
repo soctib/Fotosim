@@ -175,6 +175,7 @@ export function mountSim(root: HTMLElement, store: Store): void {
             movementBlurFractionOfWidth: el.movementBlurFractionOfWidth / z,
             flashFreeze: el.flashFreeze && {
               share: el.flashFreeze.share,
+              cls: el.flashFreeze.cls,
               frozenBlurFractionOfWidth: el.flashFreeze.frozenBlurFractionOfWidth / z,
               ghostBlurFractionOfWidth: el.flashFreeze.ghostBlurFractionOfWidth / z,
             },

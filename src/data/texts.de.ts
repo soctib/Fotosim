@@ -287,6 +287,20 @@ export const de = {
     none: 'nichts im Bild',
   },
 
+  // The flash bar (only while the flash is on): the flash's share of the subject's light.
+  flashBar: {
+    title: 'Blitz',
+    value: '{share} Blitzlicht · {burst}',
+    clean: 'kein Geisterbild',
+    faintGhost: 'leichtes Geisterbild',
+    ghost: 'Geisterbild',
+    ambient: 'Umgebungslicht überwiegt',
+    outOfReach: 'außer Reichweite',
+    none: 'nichts im Fokus',
+    // Infobox: "jetzt mit {power} Leistung" at (practically) full power.
+    powerFull: 'voller',
+  },
+
   resolution: {
     title: 'Auflösung',
     megapixels: '{value} MP',
@@ -517,6 +531,7 @@ export const de = {
     motion: 'Bewegung',
     shutterTripod: 'Belichtungszeit',
     movement: 'Bewegungsunschärfe',
+    flashShare: 'Blitzanteil',
     exposure: 'Belichtung',
     noise: 'Rauschen',
     resolution: 'Effektive Auflösung',
@@ -555,6 +570,8 @@ export const de = {
       'Wie ruhig du die Kamera hältst. Auf dem Stativ oder fest angelehnt verwackelt nichts. Im Gehen, Rennen oder aus dem Auto wackelt sie stärker: Für Aufnahmen aus der Hand brauchst du kürzere Zeiten – die Bereiche unter der Belichtungszeit rücken mit. Bewegst du dich, verwischt außerdem alles, was stillsteht, und zwar Nahes stärker als Fernes. Wer sich so schnell wie du in dieselbe Richtung bewegt, bleibt dagegen scharf.',
     motion:
       'Wie sich die Person bewegt (quer durchs Bild). Während der Belichtung legt sie ein Stück Weg zurück und verwischt – je schneller, je näher und je länger die Brennweite, desto stärker. Auch wer still steht, schwankt und atmet ein wenig. Gegen Bewegung hilft nur eine kürzere Zeit, weder Stabilisator noch Stativ. Bewegst du dich mit, zählt nur der Unterschied: Gehst du neben jemandem her, bleibt er scharf.',
+    flashShare:
+      'Wie viel vom Licht auf {subject} vom Blitz kommt: gerade {share}. Der Blitz leuchtet nur ganz kurz – jetzt mit {power} Leistung {burst} lang – und friert ein, was er beleuchtet. Das übrige Umgebungslicht wirkt die ganze Belichtungszeit lang und legt ein verwischtes Geisterbild über das eingefrorene. Bis 5 % Umgebungslicht (Marke bei 95 %) sieht man es nicht, ab 25 % (Marke bei 75 %) zählt es voll.\n\nMehr ISO, eine offenere Blende oder eine längere Zeit machen das Umgebungslicht heller. Die Kamera drosselt dann den Blitz, damit das Bild nicht zu hell wird: Sein Anteil sinkt, das Geisterbild wächst – deshalb wird ein bewegtes Motiv mit mehr ISO unschärfer. Weniger ISO, eine kürzere Zeit (bis 1/250 s) oder eine größere Blendenzahl helfen; dafür leuchtet der Blitz stärker und etwas länger. Je weiter weg das Motiv, desto weniger Blitzlicht kommt an.',
     movement:
       'Wie stark das Motiv im Fokus ({subject}) während der Belichtung verwischt, weil es sich gegenüber dir bewegt. Über der Linie gilt es nicht mehr als scharf. Dagegen hilft eine kürzere Zeit, mehr Abstand, eine kürzere Brennweite, der Blitz – oder du bewegst dich mit. Das Verwackeln deiner Hand zeigt dagegen der Bereich unter der Belichtungszeit.',
     iso: 'Verstärkung des Signals. Höhere ISO = heller, aber mehr Rauschen. Der Name stammt vom Film, wo er die Empfindlichkeit angibt – früher hieß der Wert dort ASA.',

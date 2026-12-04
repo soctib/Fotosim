@@ -16,6 +16,8 @@ import {
   flashMovementBlur,
   flashShare,
   flashZone,
+  classifyFlashFreeze,
+  type FlashFreezeClass,
   litOffsetStops,
   ttlPowerReductionStops,
   type FlashZone,
@@ -102,7 +104,13 @@ export interface DerivedElement {
    * (smear over the flash duration), and the ambient ghost's smear over the whole shutter time
    * (fractions of the image width). `movementBlur` weighs both by their share. Null without flash.
    */
-  flashFreeze: { share: number; frozenBlurFractionOfWidth: number; ghostBlurFractionOfWidth: number } | null;
+  flashFreeze: {
+    share: number;
+    /** What the share means: no / faint / full ghost, or the flash hardly matters (ambient, out of reach). */
+    cls: FlashFreezeClass;
+    frozenBlurFractionOfWidth: number;
+    ghostBlurFractionOfWidth: number;
+  } | null;
   /** A person driving sits in a car (drawn as one, the face in the open side window). */
   inCar: boolean;
   /**
@@ -271,7 +279,14 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
       relativeSpeedMs: speed,
       inCar: el.id !== 'background' && el.motion === 'drive',
       cameraHeightM: cameraHeightM(settings.motion),
-      flashFreeze: flash ? { share, frozenBlurFractionOfWidth: frozenFraction, ghostBlurFractionOfWidth: ambientFraction } : null,
+      flashFreeze: flash
+        ? {
+            share,
+            cls: classifyFlashFreeze(share, flash.powerReductionStops),
+            frozenBlurFractionOfWidth: frozenFraction,
+            ghostBlurFractionOfWidth: ambientFraction,
+          }
+        : null,
       movementBlur: flashMovementBlur(share, frozenBlur, ambientBlur),
       movementBlurFractionOfWidth: flashMovementBlur(share, frozenFraction, ambientFraction),
     };

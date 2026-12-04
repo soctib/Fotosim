@@ -4,6 +4,7 @@ import { derive } from '../src/model/derive';
 import {
   FLASH_MIN_POWER_STOPS,
   FLASH_TOO_CLOSE_STOPS,
+  classifyFlashFreeze,
   flashDurationS,
   flashFullOffsetStops,
   flashMovementBlur,
@@ -104,6 +105,14 @@ describe('flash freezes movement', () => {
     expect(flashDurationS(0)).toBeCloseTo(1 / 1000, 10);
     expect(flashDurationS(2)).toBeCloseTo(1 / 4000, 10);
     expect(flashDurationS(FLASH_MIN_POWER_STOPS)).toBeCloseTo(1 / 20000, 10);
+  });
+
+  it('names what the share means: no, faint or full ghost, or the flash hardly matters', () => {
+    expect(classifyFlashFreeze(0.97, 2)).toBe('clean');
+    expect(classifyFlashFreeze(0.85, 2)).toBe('faintGhost');
+    expect(classifyFlashFreeze(0.5, 2)).toBe('ghost');
+    expect(classifyFlashFreeze(0.1, 5)).toBe('ambient');
+    expect(classifyFlashFreeze(0.1, 0)).toBe('outOfReach');
   });
 
   it('flash share and the ghost: faint ghosts do not count, strong ones fully', () => {
