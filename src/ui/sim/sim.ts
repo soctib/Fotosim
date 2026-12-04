@@ -22,7 +22,8 @@ import { DRIVER_EYES_M, figure, figureArms } from './figurine';
 import { projection } from './projection';
 import { sceneryFor, type Scenery } from './scenery';
 import { eyesSharp, smiles, type Smile } from './smile';
-import { exposureSamples, idleDelayMs, idleMaxMsFrom, poseAt, waveCandidate, waveEndMs, waveVisible, WAVE_VARIANTS, type Pose, type Wave } from './wave';
+import { exposureSamples, idleDelayMs, idleMaxMsFrom, poseAt, requestedWaver, waveCandidate, waveEndMs, waveVisible, WAVE_VARIANTS, type Pose, type Wave } from './wave';
+import { onWaveRequest } from './waveRequest';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -339,11 +340,24 @@ export function mountSim(root: HTMLElement, store: Store): void {
   }
   function activity(): void {
     const now = performance.now();
-    // The arm drops quickly; its smear in a long exposure fades out on its own.
-    if (wave && wave.cancelMs === undefined && now < waveEndMs(wave)) wave.cancelMs = now;
+    // The arm drops quickly; its smear in a long exposure fades out on its own. A wave the page asked for runs to the end.
+    if (wave && !wave.requested && wave.cancelMs === undefined && now < waveEndMs(wave)) wave.cancelMs = now;
     restartIdle();
   }
-  for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel']) {
+  // The embedding page asks for a wave: right away, without the lens, size and focus rules.
+  onWaveRequest((person) => {
+    const d = last?.d;
+    if (!d) return { error: 'noImage' };
+    if (reducedMotion.matches) return { error: 'reducedMotion' };
+    const id = requestedWaver(d, person);
+    if (!id) return { error: 'nobody' };
+    clearTimeout(idleTimer);
+    wave = { id, variant: Math.floor(Math.random() * WAVE_VARIANTS.length), startMs: performance.now(), requested: true };
+    animate();
+    return { person: id };
+  });
+  // Just moving the mouse doesn't count as activity: people rest it on the page while they look.
+  for (const type of ['pointerdown', 'keydown', 'wheel']) {
     window.addEventListener(type, activity, { passive: true });
   }
   new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting)).observe(frame);

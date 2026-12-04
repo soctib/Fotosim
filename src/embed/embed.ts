@@ -7,6 +7,7 @@ import { applyLocks, invalidLock } from './locks';
 import { PROTOCOL_VERSION, type EmbedConfig, type FotosimMessage, type LockId, type ShowConfig, type StateSnapshot } from './protocol';
 import { publicDerived } from './publicDerived';
 import { applyShow, invalidShow } from './visibility';
+import { requestWave } from '../ui/sim/waveRequest';
 
 /** Quiet time after the user's last change before `state` goes out (ms). */
 export const STATE_DEBOUNCE_MS = 300;
@@ -131,6 +132,14 @@ export function mountEmbed(o: EmbedOptions): void {
         replace(store.get());
         reply({ type: 'fotosim:ack', v, ...snapshot() });
         return sendSize(true);
+      }
+      case 'fotosim:wave': {
+        for (const k of Object.keys(rest)) if (k !== 'person') return reply({ type: 'fotosim:error', v, reason: 'field', field: k });
+        const { person } = rest;
+        if (person !== undefined && person !== 'person1' && person !== 'person2') return reply({ type: 'fotosim:error', v, reason: 'field', field: 'person' });
+        const r = requestWave(person);
+        if ('error' in r) return reply({ type: 'fotosim:error', v, reason: 'wave', message: r.error });
+        return reply({ type: 'fotosim:ack', v, ...snapshot() });
       }
     }
   }

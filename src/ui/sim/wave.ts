@@ -1,5 +1,6 @@
-// Easter egg: with a long lens and a person big enough to see, the person waves at you after a
-// while of stillness. Rendering only – no infobox text, no hint. Pure helpers here; the idle timer
+// Easter egg: with a longer lens and a person big enough to see, the person waves at you after a
+// while of stillness; the embedding page can also ask for a wave (fotosim:wave). Rendering only – no
+// infobox text, no hint. Pure helpers here; the idle timer
 // and drawing live in sim.ts, the arm drawing in figurine.ts. See docs/prototypes/doll-wave.html.
 
 import type { Derived } from '../../model/derive';
@@ -9,12 +10,12 @@ import { SMILE_MAX_BLUR } from './smile';
 type PersonId = Exclude<ElementId, 'background'>;
 
 /** Lens (full-frame equivalent, optical) from which someone far away feels close enough to wave at. */
-export const WAVE_MIN_FOCAL_MM = 200;
+export const WAVE_MIN_FOCAL_MM = 100;
 /** The person has to fill at least this much of the frame height. */
-export const WAVE_MIN_FRAME_FRACTION = 0.3;
+export const WAVE_MIN_FRAME_FRACTION = 0.15;
 /** Stillness before a wave: a fresh uniform roll in this range (ms) whenever the timer restarts. */
 export const WAVE_IDLE_MIN_MS = 4_000;
-export const WAVE_IDLE_MAX_MS = 1_000_000;
+export const WAVE_IDLE_MAX_MS = 45_000;
 
 /** Joint angles of one arm (degrees from hanging straight down, outward positive): upper arm, forearm. */
 export interface ArmPose {
@@ -78,6 +79,8 @@ export interface Wave {
   variant: number;
   startMs: number;
   cancelMs?: number;
+  /** Asked for by the embedding page: runs to the end, whatever the user does meanwhile. */
+  requested?: boolean;
 }
 
 /** When the arm is back at rest for good (ms, same clock as startMs). */
@@ -152,6 +155,19 @@ export function waveCandidate(d: Derived, motion: Record<PersonId, Motion>): Per
       // Eyes inside the depth of field, like the smile – but swaying in a slow exposure doesn't stop
       // a wave: that is when the arm smears into a fan.
       e.relativeBlur <= SMILE_MAX_BLUR,
+  );
+  ok.sort((a, b) => b.frameHeightFraction - a.frameHeightFraction);
+  return ok[0]?.id ?? null;
+}
+
+/**
+ * Who waves when the embedding page asks (fotosim:wave): `person` if given, else the biggest one in
+ * the frame – no lens, size or focus rules, only visible and not driving (a driver keeps their hands
+ * on the wheel). Null when nobody can.
+ */
+export function requestedWaver(d: Derived, person?: PersonId): PersonId | null {
+  const ok = d.elements.filter(
+    (e): e is typeof e & { id: PersonId } => e.id !== 'background' && e.visible && !e.inCar && (!person || e.id === person),
   );
   ok.sort((a, b) => b.frameHeightFraction - a.frameHeightFraction);
   return ok[0]?.id ?? null;

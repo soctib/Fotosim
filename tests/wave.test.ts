@@ -6,6 +6,7 @@ import {
   idleDelayMs,
   idleMaxMsFrom,
   poseAt,
+  requestedWaver,
   WAVE_IDLE_MAX_MS,
   WAVE_IDLE_MIN_MS,
   WAVE_MS,
@@ -15,20 +16,21 @@ import {
   waveVisible,
 } from '../src/ui/sim/wave';
 
-const person = (id: 'person1' | 'person2', frameHeightFraction: number, relativeBlur = 0.2, visible = true) =>
-  ({ id, visible, frameHeightFraction, relativeBlur, movementBlur: 0 }) as DerivedElement;
+const person = (id: 'person1' | 'person2', frameHeightFraction: number, relativeBlur = 0.2, visible = true, inCar = false) =>
+  ({ id, visible, frameHeightFraction, relativeBlur, movementBlur: 0, inCar }) as DerivedElement;
 const scene = (equivalentFocalMm: number, ...persons: DerivedElement[]) =>
   ({ equivalentFocalMm, elements: [...persons, { id: 'background', visible: true, frameHeightFraction: NaN, relativeBlur: 3 }] }) as unknown as Derived;
 const still = { person1: 'still', person2: 'still' } as const;
 
 describe('waveCandidate', () => {
-  it('needs a long lens', () => {
-    expect(waveCandidate(scene(150, person('person1', 0.5)), still)).toBeNull();
-    expect(waveCandidate(scene(200, person('person1', 0.5)), still)).toBe('person1');
+  it('needs a longer lens', () => {
+    expect(waveCandidate(scene(85, person('person1', 0.5)), still)).toBeNull();
+    expect(waveCandidate(scene(100, person('person1', 0.5)), still)).toBe('person1');
   });
 
   it('needs a person big enough, visible, standing and roughly in focus', () => {
-    expect(waveCandidate(scene(300, person('person1', 0.29)), still)).toBeNull();
+    expect(waveCandidate(scene(300, person('person1', 0.14)), still)).toBeNull();
+    expect(waveCandidate(scene(300, person('person1', 0.15)), still)).toBe('person1');
     expect(waveCandidate(scene(300, person('person1', 0.5, 0.2, false)), still)).toBeNull();
     expect(waveCandidate(scene(300, person('person1', 0.5, 2)), still)).toBeNull();
     // Eyes inside the depth of field, like the smile.
@@ -45,6 +47,21 @@ describe('waveCandidate', () => {
     expect(waveCandidate(scene(300, person('person1', 0.4), person('person2', 0.8)), still)).toBe('person2');
     // The bigger one is out of focus: the smaller one waves.
     expect(waveCandidate(scene(300, person('person1', 0.4), person('person2', 0.8, 4)), still)).toBe('person1');
+  });
+});
+
+describe('requestedWaver (fotosim:wave)', () => {
+  it('ignores lens, size and focus: only visible persons who are not driving', () => {
+    expect(requestedWaver(scene(24, person('person1', 0.05, 9)))).toBe('person1');
+    expect(requestedWaver(scene(24, person('person1', 0.5, 0.2, false)))).toBeNull();
+    expect(requestedWaver(scene(24, person('person1', 0.5, 0.2, true, true)))).toBeNull();
+  });
+
+  it('takes the named person, else the biggest', () => {
+    const d = scene(24, person('person1', 0.4), person('person2', 0.2));
+    expect(requestedWaver(d)).toBe('person1');
+    expect(requestedWaver(d, 'person2')).toBe('person2');
+    expect(requestedWaver(scene(24, person('person1', 0.4), person('person2', 0.2, 0.2, false)), 'person2')).toBeNull();
   });
 });
 
@@ -96,11 +113,11 @@ describe('exposureSamples', () => {
 });
 
 describe('idleDelayMs', () => {
-  it('rolls between 4 s and 1000 s', () => {
+  it('rolls between 4 s and 45 s', () => {
     expect(idleDelayMs(0)).toBe(WAVE_IDLE_MIN_MS);
     expect(idleDelayMs(0.999999)).toBeLessThan(WAVE_IDLE_MAX_MS);
     expect(WAVE_IDLE_MIN_MS).toBe(4_000);
-    expect(WAVE_IDLE_MAX_MS).toBe(1_000_000);
+    expect(WAVE_IDLE_MAX_MS).toBe(45_000);
   });
 
   it('takes its upper end from ?waveMaxS=, never below the 4 s minimum', () => {

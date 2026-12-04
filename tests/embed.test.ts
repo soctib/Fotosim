@@ -377,3 +377,33 @@ describe('mountEmbed config', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('mountEmbed wave', () => {
+  it('asks the camera image for a wave; bad person → field, nobody → wave', async () => {
+    const { mountEmbed } = await import('../src/embed/embed');
+    const { createStore } = await import('../src/state/store');
+    const { onWaveRequest } = await import('../src/ui/sim/waveRequest');
+    const sent: { type: string; reason?: string; field?: string; message?: string }[] = [];
+    const win = new EventTarget() as unknown as Window;
+    const parent = {} as MessageEventSource;
+    mountEmbed({
+      store: createStore(full), root: { querySelectorAll: () => [] } as unknown as ParentNode,
+      content: { getBoundingClientRect: () => ({ height: 100 }) } as HTMLElement,
+      version: 't', send: (m) => sent.push(m as never), parent, win,
+    });
+    const post = (data: object) => win.dispatchEvent(Object.assign(new Event('message'), { data: { v: 1, ...data }, source: parent, origin: 'https://x' }));
+    const last = () => sent.filter((m) => m.type !== 'fotosim:size').pop()!;
+
+    post({ type: 'fotosim:wave', person: 'background' });
+    expect(last()).toMatchObject({ type: 'fotosim:error', reason: 'field', field: 'person' });
+    post({ type: 'fotosim:wave', hand: 'left' });
+    expect(last()).toMatchObject({ type: 'fotosim:error', reason: 'field', field: 'hand' });
+    const asked: unknown[] = [];
+    onWaveRequest((person) => (asked.push(person), person === 'person2' ? { error: 'nobody' } : { person: person ?? 'person1' }));
+    post({ type: 'fotosim:wave' });
+    expect(last()).toMatchObject({ type: 'fotosim:ack' });
+    post({ type: 'fotosim:wave', person: 'person2' });
+    expect(last()).toMatchObject({ type: 'fotosim:error', reason: 'wave', message: 'nobody' });
+    expect(asked).toEqual([undefined, 'person2']);
+  });
+});

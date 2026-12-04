@@ -88,16 +88,18 @@ closed happy eyes. It fades in and out over 200 ms (instant with
 smile. Every mouth is one curve (two corners, one control point), so they all morph into each other.
 The graph's profile heads show the same smile (no fade) once the head is ≥ 72 px wide. One smile state per page,
 shared by camera image and graph.
-**Wave** (easter egg, `ui/sim/wave.ts`, rendering only, no text or hint): with a long lens (`equivalentFocalMm` ≥ 200)
-the biggest person who stands, is visible, fills ≥ 0.3 of the frame height and has the eyes inside the depth of field
-(like the smile, but swaying in a slow exposure doesn't stop it) waves after a stretch of stillness: a fresh uniform roll between 4 s and 1000 s each time the timer restarts – on any
-pointer move, key, wheel or store change, and after each wave (`?waveMaxS=<s>` lowers the upper end, for testing). It
+**Wave** (easter egg, `ui/sim/wave.ts`, rendering only, no text or hint): with a longer lens (`equivalentFocalMm` ≥ 100)
+the biggest person who stands, is visible, fills ≥ 0.15 of the frame height and has the eyes inside the depth of field
+(like the smile, but swaying in a slow exposure doesn't stop it) waves after a stretch of stillness: a fresh uniform roll between 4 s and 45 s each time the timer restarts – on a
+pointer press, key, wheel or store change (merely moving the mouse doesn't count), and after each wave (`?waveMaxS=<s>` lowers the upper end, for testing). It
 picks one of three waves at random – both arms overhead, a forearm wave with head tilt, a shy hand-flap at the
 shoulder – and smiles while waving (their own smile, or the curve if they had none); raises the arm in 450 ms, waves for 2.2 s and lowers it in 600 ms; an interruption drops the arm in
 250 ms. Skipped with `prefers-reduced-motion`, a hidden tab or the camera image off screen. In a slow exposure the arm
 smears over the time the shutter was open (up to 32 weighted copies, `plus-lighter` in an isolated group under one blur
 filter), so a long shutter turns the wave into a fan that fades out after it. Only the waving person's layer redraws
-per frame.
+per frame. The embedding page can ask for a wave (`fotosim:wave { person? }`, via `waveRequest.ts`): right away,
+without the lens, size and focus rules (`requestedWaver`: the named person, else the biggest visible one who isn't
+driving), and it runs to the end whatever the user does; still skipped with `prefers-reduced-motion`.
 On top: `brightness()` per layer from its exposure offset (flash lights only near layers) – 2^(stops/2.2), since
 the factor works on gamma-encoded sRGB; 2^stops would clip mid-tones to white at "leicht überbelichtet".
 **Dynamic range**: each layer's brightness is a tone curve with a hard top and bottom (`tone` from derive): over the
@@ -309,7 +311,8 @@ checks in `publicDerived.ts` and tests in `tests/embed.test.ts` keep it in line 
 - **Transport**: `postMessage`, messages `{ type: 'fotosim:<name>', v: 1, id? }`, `id` echoed in the reply. Fotosim only
   listens inside an iframe and only to its parent; it replies to the sender's origin, unsolicited messages go to `'*'`.
 - **Parent → Fotosim**: `set` (patch of camera, scene, ui → `ack` with the resulting state, or `error`), `get`
-  (→ `state`), `reset` (→ `ack`, back to the simplified start), `config { show, lock }` (→ `ack`; each config
+  (→ `state`), `reset` (→ `ack`, back to the simplified start), `wave { person? }` (→ `ack`, or `error`
+  `'wave'` when nobody can: hidden, driving, reduced motion), `config { show, lock }` (→ `ack`; each config
   replaces the last). `state` and `ack` carry `{ state, derived, config }`, `config` being the one in force (`{}`
   before any).
 - **Fotosim → parent**: `ready { version }` once; `state` after user changes (debounced 300 ms, flushed on pointerup;

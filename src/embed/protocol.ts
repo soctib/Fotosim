@@ -432,7 +432,13 @@ export type ParentMessage =
   | Base<'fotosim:get'>
   | Base<'fotosim:reset'>
   /** Each config replaces the last one: what it leaves out is shown / unlocked again. */
-  | (Base<'fotosim:config'> & EmbedConfig);
+  | (Base<'fotosim:config'> & EmbedConfig)
+  /**
+   * A person waves at the camera, right away (about 3 s; the arm smears in a slow exposure). Without
+   * `person` the biggest one in the frame. Only visible persons who aren't driving can wave.
+   * Answered with `ack` (state unchanged), or `error` 'wave'.
+   */
+  | (Base<'fotosim:wave'> & { person?: Exclude<ElementId, 'background'> });
 
 /** Why a request failed. `field` names the offending field or id where there is one. */
 export type ErrorReason =
@@ -447,6 +453,8 @@ export type ErrorReason =
   | 'control'
   /** Unknown LockId in config. */
   | 'lock'
+  /** Nobody can wave: the person is hidden or driving (`message` 'nobody'), or the user's system asks for reduced motion ('reducedMotion'). */
+  | 'wave'
   /** A bug in Fotosim while handling the request; `message` says what. The state may have changed (see the next `get`). */
   | 'internal';
 
