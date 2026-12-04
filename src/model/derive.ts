@@ -60,6 +60,8 @@ import {
   relativeMovementBlur,
   relativeSpeedMs,
   cameraHeightM,
+  panTarget,
+  pannedSpeedMs,
   type MovementClass,
 } from './motion';
 import {
@@ -236,6 +238,8 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
   }
 
   const dr = dynamicRange(sensor, iso);
+  // Panning follows one moving element; with nothing moving it's just standing.
+  const panned = settings.motion === 'pan' ? panTarget(scene.elements, focus, settings.afTarget) : null;
   const elements: DerivedElement[] = scene.elements.map((el) => {
     // The scenery has its own contrast to the subject; the flash adds the same light to everything at a distance.
     const own = el.id === 'background' ? contrast.sceneryStops : 0;
@@ -247,7 +251,7 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
       brightness = litOffsetStops(ambient + own, full, flash.powerReductionStops);
       share = flashShare(ambient + own, full - flash.powerReductionStops);
     }
-    const speed = relativeSpeedMs(el.motion, settings.motion);
+    const speed = settings.motion === 'pan' ? pannedSpeedMs(el, panned) : relativeSpeedMs(el.motion, settings.motion);
     const ambientBlur = relativeMovementBlur(speed, t, f, el.distanceM, sensor);
     const ambientFraction = movementBlurFractionOfWidth(speed, t, f, el.distanceM, sensor);
     const burst = flash ? Math.min(t, flash.durationS) : t;

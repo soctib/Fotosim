@@ -8,10 +8,10 @@ import { SENSORS } from '../data/sensors';
 import { nearestFilmIso } from '../model/film';
 import { activeSensor, snapFocal } from '../model/focal';
 import { resolveLensId } from '../model/lens';
-import { MOTIONS } from '../model/motion';
+import { CAMERA_MOTIONS, MOTIONS } from '../model/motion';
 import { cropFactor, MAX_DIGITAL_ZOOM, MAX_DISTANCE_M } from '../model/optics';
 import { APERTURES, ISOS, nearest, SHUTTER_SPEEDS_S } from '../model/stops';
-import type { CameraSettings, ElementId, Mode, Motion } from '../model/types';
+import type { CameraMotion, CameraSettings, ElementId, Mode, Motion } from '../model/types';
 import {
   setAutofocus,
   setBacklight,
@@ -61,7 +61,7 @@ const CAMERA_FIELDS: Record<keyof CameraSettings | 'equivalentFocalMm', (v: unkn
   mode: (v) => MODES.includes(v as Mode),
   flashOn: isBool,
   stabilized: isBool,
-  motion: (v) => MOTIONS.includes(v as Motion),
+  motion: (v) => CAMERA_MOTIONS.includes(v as CameraMotion),
   focusDistanceM: isPos,
   afTarget: (v) => v === null || ELEMENT_IDS.includes(v as ElementId),
   digitalZoom: (v) => isNum(v) && v >= 1 && v <= MAX_DIGITAL_ZOOM,

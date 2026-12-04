@@ -5,6 +5,9 @@ import { focusedElement } from '../src/model/autofocus';
 import {
   classifyMovement,
   movementBlurMm,
+  PAN_RESIDUAL,
+  pannedSpeedMs,
+  panTarget,
   relativeMovementBlur,
   relativeSpeedMs,
   STILL_SWAY_MS,
@@ -118,6 +121,31 @@ describe('movement class', () => {
     expect(classifyMovement(1.5)).toBe('slight');
     expect(classifyMovement(3)).toBe('visible');
     expect(classifyMovement(10)).toBe('strong');
+  });
+});
+
+describe('panning', () => {
+  const car = { id: 'person1' as const, motion: 'drive' as const, distanceM: 15, visible: true };
+  const walker = { id: 'person2' as const, motion: 'walk' as const, distanceM: 5, visible: true };
+  const bg = { id: 'background' as const, motion: 'frozen' as const, distanceM: 50, visible: true };
+
+  it('follows the AF target if it moves, else the moving person nearest the focus', () => {
+    expect(panTarget([car, walker, bg], 15, 'person2')!.id).toBe('person2');
+    expect(panTarget([car, walker, bg], 15, 'background')!.id).toBe('person1');
+    expect(panTarget([car, walker, bg], 6, null)!.id).toBe('person2');
+    expect(panTarget([{ ...car, visible: false }, { ...walker, motion: 'still' as const }, bg], 15, null)).toBeNull();
+  });
+
+  it('the followed subject keeps only the wobble; farther things streak more', () => {
+    expect(pannedSpeedMs(car, car)).toBeCloseTo(PAN_RESIDUAL * 14, 10);
+    // The camera turns at 14/15 rad/s: the background 50 m away sweeps past at ~47 m/s.
+    expect(pannedSpeedMs(bg, car)).toBeCloseTo((14 / 15) * 50 * (1 + PAN_RESIDUAL), 10);
+    expect(pannedSpeedMs(bg, car)).toBeGreaterThan(pannedSpeedMs({ ...bg, distanceM: 20 }, car));
+  });
+
+  it('with nothing to follow it is standing', () => {
+    expect(pannedSpeedMs(walker, null)).toBe(relativeSpeedMs('walk', 'still'));
+    expect(pannedSpeedMs(bg, null)).toBe(0);
   });
 });
 

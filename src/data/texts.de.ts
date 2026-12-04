@@ -241,6 +241,7 @@ export const de = {
     camera: {
       frozen: 'auf Stativ oder angelehnt',
       still: 'stehend',
+      pan: 'mitziehen (Kamera schwenkt mit)',
       walk: 'gehend',
       run: 'rennend',
       drive: 'im fahrenden Auto',

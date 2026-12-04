@@ -126,6 +126,8 @@ export type ElementId = 'person1' | 'person2' | 'background';
 
 /** How a person (or the photographer) moves: tripod/motionless, standing, walking, running, driving. */
 export type Motion = 'frozen' | 'still' | 'walk' | 'run' | 'drive';
+/** How the photographer moves: as a person, or standing and panning (turning the camera to follow the subject). */
+export type CameraMotion = Motion | 'pan';
 
 export interface SceneElement {
   id: ElementId;
@@ -156,8 +158,8 @@ export interface CameraSettings {
   /** Manual flash switch (ignored in 'auto', where the camera decides). */
   flashOn: boolean;
   stabilized: boolean;
-  /** How the photographer holds the camera: 'frozen' = tripod or leaning against something. */
-  motion: Motion;
+  /** How the photographer holds the camera: 'frozen' = tripod or leaning against something, 'pan' = follows the subject. */
+  motion: CameraMotion;
   /** Manual focus distance; overridden while autofocus tracks an element. */
   focusDistanceM: number;
   /** Continuous autofocus target, or null for manual focus. */

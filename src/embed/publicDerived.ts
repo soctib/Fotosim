@@ -23,6 +23,7 @@ same<P.ScannerId, M.ScannerId>(true);
 same<P.Mode, M.Mode>(true);
 same<P.ElementId, M.ElementId>(true);
 same<P.Motion, M.Motion>(true);
+same<P.CameraMotion, M.CameraMotion>(true);
 same<P.AutoField, M.AutoField>(true);
 same<P.ExposureClass, ModelExposureClass>(true);
 same<P.MovementClass, ModelMovementClass>(true);

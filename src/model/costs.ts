@@ -1,7 +1,7 @@
 // What the current gear roughly costs: camera (or phone), lens and – on a tripod – the tripod.
 
 import { BODY_PRICES, FILM_COSTS, LENS_PRICES, TRIPOD_PRICES, type PriceRange } from '../data/prices';
-import type { LensId, Motion, SensorId } from './types';
+import type { CameraMotion, LensId, SensorId } from './types';
 
 export interface Costs {
   camera: PriceRange;
@@ -24,7 +24,7 @@ export function roundPrice(eur: number): number {
   return Math.round(eur / step) * step;
 }
 
-export function costs(sensorId: SensorId, lensId: LensId, motion: Motion, phone: boolean): Costs {
+export function costs(sensorId: SensorId, lensId: LensId, motion: CameraMotion, phone: boolean): Costs {
   const body = BODY_PRICES[sensorId];
   let lens: Costs['lens'] = null;
   if (!body.fixedLens) {

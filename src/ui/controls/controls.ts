@@ -17,12 +17,12 @@ import {
   zoomPositionToEquivalent,
 } from '../../model/focal';
 import { FILM_ISOS } from '../../model/film';
-import { MOTIONS } from '../../model/motion';
+import { CAMERA_MOTIONS } from '../../model/motion';
 import { MAX_DIGITAL_ZOOM } from '../../model/optics';
 import { APERTURES, ISOS, SHUTTER_SPEEDS_S, formatAperture, formatShutter } from '../../model/stops';
 import { isZoom } from '../../model/lens';
 import { lensName, lensRange } from '../lensName';
-import type { AutoField, ElementId, LensId, Mode, Motion, ScannerId, SensorId } from '../../model/types';
+import type { AutoField, CameraMotion, ElementId, LensId, Mode, ScannerId, SensorId } from '../../model/types';
 import {
   MAX_DISTANCE_M,
   MIN_DISTANCE_M,
@@ -155,7 +155,7 @@ export function mountControls(root: HTMLElement, store: Store): void {
       <div class="control" data-info="cameraMotion">
         <label for="c-motion">${t.controls.cameraMotion}</label>
         <select id="c-motion">
-          ${MOTIONS.map((m) => `<option value="${m}">${t.motion.camera[m]}</option>`).join('')}
+          ${CAMERA_MOTIONS.map((m) => `<option value="${m}">${t.motion.camera[m]}</option>`).join('')}
         </select>
       </div>
       <div class="control" data-info="autofocus">
@@ -219,7 +219,7 @@ export function mountControls(root: HTMLElement, store: Store): void {
   });
   digitalZoom.addEventListener('input', () => setCamera(store, { digitalZoom: posToDigitalZoom(Number(digitalZoom.value)) }));
   stabilized.addEventListener('change', () => setCamera(store, { stabilized: stabilized.checked }));
-  cameraMotion.addEventListener('change', () => setCamera(store, { motion: cameraMotion.value as Motion }));
+  cameraMotion.addEventListener('change', () => setCamera(store, { motion: cameraMotion.value as CameraMotion }));
   modeButtons.forEach((b) => b.addEventListener('click', () => setMode(store, b.dataset.mode as Mode)));
   aperture.addEventListener('input', () => setCamera(store, { aperture: APERTURES[Number(aperture.value)] }));
   shutter.addEventListener('input', () => setCamera(store, { shutterS: SHUTTER_SPEEDS_S[Number(shutter.value)] }));

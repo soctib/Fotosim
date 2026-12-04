@@ -1,4 +1,4 @@
-import type { Motion } from './types';
+import type { CameraMotion } from './types';
 
 /**
  * Gain of image stabilisation in stops you can rely on. Makers rate 4–5 stops (CIPA),
@@ -26,15 +26,17 @@ export function handheldLimitWithIsS(focalMm: number, crop: number, isStops = IS
  * photographer moves (rough field experience). Tripod: no shake at all. In a car it's the
  * engine and the road, roughly like walking.
  */
-export const MOTION_SHAKE_STOPS: Record<Exclude<Motion, 'frozen'>, number> = {
+export const MOTION_SHAKE_STOPS: Record<Exclude<CameraMotion, 'frozen'>, number> = {
   still: 0,
+  // Panning: the turn is wanted; the hands shake as much as standing.
+  pan: 0,
   walk: 2,
   run: 4,
   drive: 2,
 };
 
 /** Handheld limit for a moving photographer (Infinity on a tripod). */
-export function motionHandheldLimitS(limitS: number, motion: Motion): number {
+export function motionHandheldLimitS(limitS: number, motion: CameraMotion): number {
   return motion === 'frozen' ? Infinity : limitS / 2 ** MOTION_SHAKE_STOPS[motion];
 }
 
@@ -45,7 +47,7 @@ export function classifyShake(
   focalMm: number,
   crop: number,
   stabilized: boolean,
-  motion: Motion = 'still',
+  motion: CameraMotion = 'still',
 ): ShakeClass {
   if (shutterS <= motionHandheldLimitS(handheldLimitS(focalMm, crop), motion)) return 'safe';
   if (stabilized && shutterS <= motionHandheldLimitS(handheldLimitWithIsS(focalMm, crop), motion)) return 'needsIS';
@@ -61,7 +63,7 @@ export function shakeBlurFactor(
   focalMm: number,
   crop: number,
   stabilized: boolean,
-  motion: Motion = 'still',
+  motion: CameraMotion = 'still',
 ): number {
   const limit = stabilized ? handheldLimitWithIsS(focalMm, crop) : handheldLimitS(focalMm, crop);
   return shutterS / motionHandheldLimitS(limit, motion);

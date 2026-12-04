@@ -8,9 +8,9 @@ import { SENSORS } from '../data/sensors';
 import { de } from '../data/texts.de';
 import { snapFocal } from '../model/focal';
 import { resolveLensId } from '../model/lens';
-import { MOTIONS } from '../model/motion';
+import { CAMERA_MOTIONS, MOTIONS } from '../model/motion';
 import { cropFactor } from '../model/optics';
-import type { CameraSettings, ElementId, Mode, Motion, Scene, SensorId } from '../model/types';
+import type { CameraMotion, CameraSettings, ElementId, Mode, Motion, Scene, SensorId } from '../model/types';
 import type { AppState, ControlView, Store } from './store';
 
 const KEY = 'fotosim.state.v1';
@@ -43,6 +43,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const isPos = (v: unknown): v is number => isNum(v) && v > 0;
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
 const isMotion = (v: unknown): v is Motion => MOTIONS.includes(v as Motion);
+const isCameraMotion = (v: unknown): v is CameraMotion => CAMERA_MOTIONS.includes(v as CameraMotion);
 const has = (o: object, k: unknown) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 
 /** Fields added after the first saved version: a missing one takes its default, a wrong one invalidates. */
@@ -51,7 +52,7 @@ const optional = <T>(v: unknown, ok: (v: unknown) => v is T, fallback: T): T | n
 
 function parseCamera(v: unknown, elementIds: ElementId[], defaults: CameraSettings): CameraSettings | null {
   if (!isObj(v)) return null;
-  const motion = optional(v.motion, isMotion, defaults.motion);
+  const motion = optional(v.motion, isCameraMotion, defaults.motion);
   const digitalZoom = optional(v.digitalZoom, (z): z is number => isNum(z) && z >= 1, defaults.digitalZoom);
   const scanner = optional(v.scanner, (x): x is CameraSettings['scanner'] => has(SCANNERS, x), defaults.scanner);
   const ok =

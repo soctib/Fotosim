@@ -250,6 +250,12 @@ All formulas use mm for focal length/sensor, m for distances, s for shutter.
   adds 0.03 m/s of sway that nothing cancels. Smear on the sensor = `v·t·f/(d−f)`; relative to the CoC like
   defocus (> 1 = visibly smeared, named in the shutter hint). The modes ignore movement on purpose:
   real cameras can't see it either.
+  **Panning** (photographer only, `CameraMotion` 'pan', "mitziehen"): standing, the camera turns to follow the AF
+  target if it moves, else the moving person nearest the focus distance (`panTarget`); nothing moving = standing.
+  The turn is target speed ÷ target distance, so an element at distance d moves across at |v − turn·d|, plus a 3 %
+  wobble of the turn (`PAN_RESIDUAL`): the target stays nearly sharp, the still background streaks, the farther the
+  more. Shake as standing; camera at standing eye height. E.g. car at 15 m, 50 mm, 1/60 s: car 0.8, background
+  (50 m) 28.
 - **Flash**: guide number model, full power correct at `GN·√(ISO/100)/N`, −2 stops per doubled distance.
   TTL: camera throttles power (0…7 stops) so the focused subject is correct; other elements get the same power.
   Built-in flash syncs at max 1/250 s (and ≥ 1/60 s in auto-shutter modes); a phone LED has no such limits.

@@ -73,6 +73,9 @@ export const SCANNER_IDS: readonly ScannerId[] = ['lab', 'flatbed', 'filmScanner
 export const MODES: readonly Mode[] = ['auto', 'P', 'Av', 'Tv', 'M'];
 export const ELEMENT_IDS: readonly ElementId[] = ['person1', 'person2', 'background'];
 export const MOTIONS: readonly Motion[] = ['frozen', 'still', 'walk', 'run', 'drive'];
+/** The photographer: a Motion, or 'pan' – standing and turning the camera to follow the moving subject. */
+export type CameraMotion = Motion | 'pan';
+export const CAMERA_MOTIONS: readonly CameraMotion[] = ['frozen', 'still', 'pan', 'walk', 'run', 'drive'];
 /** Bright → dark. */
 export const LIGHT_PRESET_IDS: readonly LightPresetId[] = [
   'sun', 'cloudy', 'shade', 'dusk', 'office', 'livingRoom', 'nightStreet', 'candle',
@@ -146,8 +149,12 @@ export interface CameraSettings {
   /** Manual flash switch (ignored in 'auto'). */
   flashOn: boolean;
   stabilized: boolean;
-  /** How the photographer holds the camera; 'frozen' = tripod. */
-  motion: Motion;
+  /**
+   * How the photographer holds the camera; 'frozen' = tripod. 'pan': standing, the camera turns to
+   * follow the AF target if it moves, else the moving person nearest the focus distance (nothing
+   * moving: like 'still'); that subject stays nearly sharp, everything else smears with the turn.
+   */
+  motion: CameraMotion;
   /** Manual focus distance, m. Overridden while `afTarget` is set. */
   focusDistanceM: number;
   /** Continuous autofocus on an element, or null for manual focus. */
