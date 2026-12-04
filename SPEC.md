@@ -73,6 +73,13 @@ Body: t-shirt (shoulders ±19.6 cm, neckline), short sleeves, bare forearms and 
 The three depth groups are drawn without clip paths or masks (ears as their own paths, the nose fade as gradient
 fills) – those cost noticeably in WebKit at high digital zoom; colours are inline and pre-mixed, since blend modes do
 nothing inside a blurred group.
+**Cars**: a person whose motion is "drive" sits in a car (`DerivedElement.inCar`), side view, driving right, in a
+colour of its own per person (person 1 blue, person 2 amber – not the shirt's, which shows in the window), in every
+light preset (the living room too). The driver sits 42 cm lower and leans back 8° (the head stays upright; eyes at 122 cm, 11 cm back, which the AF
+frame follows), without legs, the torso narrowed (it faces the road, seen side-on), in a seat with headrest, long sleeves: the far (left) arm behind the torso and a shade darker, its hand on the steering
+wheel (about 9 o'clock, elbow from the arm lengths; the wheel's top leans forward), the near (right) arm a shade
+lighter, hanging down behind the door; the driver looks at the camera out of the open side window; the door hides the rest.
+The car body draws in the face/body group, the dark interior behind the head in the ears group. Same ids, same physics.
 **Smile** (`ui/sim/smile.ts`): a person whose eyes are sharp – defocus and movement blur combined within the circle
 of confusion, `hypot(relativeBlur, movementBlur) ≤ 1` – smiles; otherwise a flat neutral mouth. Each time someone
 comes into focus one of three smiles is picked at random: a gentle upturned line, a wider curve, the curve with

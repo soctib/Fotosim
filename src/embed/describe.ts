@@ -134,7 +134,7 @@ function sceneSchema(): JsonSchema {
             id: { enum: [...ELEMENT_IDS], description: 'person1, person2 oder background.' },
             distanceM: element('distanceM', { type: 'number', minimum: DISTANCE_RANGE_M.min, maximum: DISTANCE_RANGE_M.max }, 'Entfernung von der Kamera in m.'),
             visible: element('visible', { type: 'boolean' }, 'Element anzeigen.'),
-            motion: element('motion', { enum: [...MOTIONS] }, 'Wie sich die Person quer durchs Bild bewegt (frozen = regungslos, still = steht, walk = geht, run = rennt, drive = fährt Auto). Der Hintergrund nimmt nur frozen.'),
+            motion: element('motion', { enum: [...MOTIONS] }, 'Wie sich die Person quer durchs Bild bewegt (frozen = regungslos, still = steht, walk = geht, run = rennt, drive = fährt Auto: dann im Bild als Auto mit der Person am offenen Fenster, in jeder Lichtsituation). Der Hintergrund nimmt nur frozen.'),
           },
         },
       },

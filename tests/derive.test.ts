@@ -27,6 +27,15 @@ describe('derive().blurAt', () => {
 });
 
 describe('derive() layout and gear', () => {
+  it('a driving person sits in a car; nobody else does', () => {
+    const scene = {
+      ...initialState.scene,
+      elements: initialState.scene.elements.map((e) => (e.id === 'person1' ? { ...e, motion: 'drive' as const } : e)),
+    };
+    const inCar = Object.fromEntries(derive(initialState.camera, scene).elements.map((e) => [e.id, e.inCar]));
+    expect(inCar).toEqual({ person1: true, person2: false, background: false });
+  });
+
   it('heightFractionPerM scales a person to frameHeightFraction', () => {
     const d = derive(initialState.camera, initialState.scene);
     const p1 = d.elements.find((e) => e.id === 'person1')!;

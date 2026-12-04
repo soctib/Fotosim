@@ -18,7 +18,7 @@ import { focusOn, setAutofocus, setInfo, setLoupe } from '../../state/actions';
 import { FACE_DEPTH_M } from '../face';
 import { mountLightStepper } from '../lightStepper';
 import type { Store } from '../../state/store';
-import { figure, figureArms } from './figurine';
+import { DRIVER_EYES_M, figure, figureArms } from './figurine';
 import { projection } from './projection';
 import { sceneryFor, type Scenery } from './scenery';
 import { eyesSharp, smiles, type Smile } from './smile';
@@ -405,8 +405,8 @@ function focusTarget(el: DerivedElement, target: Scenery['afTarget'], W: number,
   const { perM, groundY, cx } = projection(el, W, H);
   const isPerson = el.id !== 'background';
   return {
-    x: isPerson ? cx : W / 2 + target.lateralM * perM,
-    y: groundY - (isPerson ? 1.63 : target.heightM) * perM,
+    x: isPerson ? cx + (el.inCar ? DRIVER_EYES_M.dx : 0) * perM : W / 2 + target.lateralM * perM,
+    y: groundY - (isPerson ? (el.inCar ? DRIVER_EYES_M.height : 1.65) - 0.02 : target.heightM) * perM,
     size: (isPerson ? 0.45 : target.sizeM) * perM,
   };
 }
@@ -498,7 +498,7 @@ function drawPerson(
   // Waving: the pose now, and in a long exposure the arm smeared over the time the shutter is open –
   // weighted copies of the arms, added up (plus-lighter in an isolated group gives their average).
   const smear = wave !== null && wave.samples.length > 1;
-  const parts = figure(id, (perM / 100) * zoom, wave?.now ?? null, smear, smile);
+  const parts = figure(id, (perM / 100) * zoom, wave?.now ?? null, smear, smile, el.inCar);
   const part = (name: string, body: string) =>
     `<g filter="url(#${el.id}-${name})"><g transform="translate(${cx} ${groundY}) scale(${perM / 100})">${body}</g></g>`;
   const arms = smear

@@ -40,12 +40,14 @@ interface Person {
   shirt: string;
   jeans: string;
   shoes: string;
+  /** Their car: a colour of its own, so it doesn't merge with the shirt in the window. */
+  car: string;
 }
 
 /** Skin and hair from the Personas palette; shirts as before (they match the persons' colours in the graph). */
 const PEOPLE: Record<PersonId, Person> = {
-  person1: { skin: '#e5a07e', hair: '#6c4545', style: 'shortCombover', shirt: '#c2255c', jeans: '#4a6fa5', shoes: '#3a3340' },
-  person2: { skin: '#b16a5b', hair: '#362c47', style: 'bobCut', shirt: '#7048e8', jeans: '#5b7fb8', shoes: '#5a3a2e' },
+  person1: { skin: '#e5a07e', hair: '#6c4545', style: 'shortCombover', shirt: '#c2255c', jeans: '#4a6fa5', shoes: '#3a3340', car: '#2f6fb3' },
+  person2: { skin: '#b16a5b', hair: '#362c47', style: 'bobCut', shirt: '#7048e8', jeans: '#5b7fb8', shoes: '#5a3a2e', car: '#e3a32a' },
 };
 
 function tones(p: Person) {
@@ -243,6 +245,108 @@ function drawMouth(t: Tones, smile: Smile | null): string {
 const squintEye = (x: number) =>
   `<path d="M${x - 2.3},-164.3 Q${x},-166.9 ${x + 2.3},-164.3" fill="none" stroke="#3a2516" stroke-width="0.75" stroke-linecap="round"/>`;
 
+// ---------- the car (cm) ----------
+// Side view, driving to the right, origin on the ground below the driver's eyes. The driver looks out
+// of the open side window at the camera, so their face shows; the door hides the rest of them.
+
+/** How far the driver sits lower than a standing person: eyes at 165 − 42 = 123 cm, chin above the door. */
+const SEATED_DROP_CM = 42;
+/** The driver leans back this much (degrees) about the hips; the head stays upright. */
+const LEAN_DEG = 8;
+const HIP: Pt = [0, -85];
+/** A point of the standing figure (cm) → where it lands on the seated, leaning driver (car cm). */
+function seated([x, y]: Pt): Pt {
+  const a = (-LEAN_DEG * Math.PI) / 180;
+  const [dx, dy] = [x - HIP[0], y - HIP[1]];
+  return [HIP[0] + dx * Math.cos(a) - dy * Math.sin(a), HIP[1] + dx * Math.sin(a) + dy * Math.cos(a) + SEATED_DROP_CM];
+}
+/** The driver's body faces the road, seen from the side: this much of its front width. */
+const SIDE_ON = 0.55;
+const WHEEL_R = 32;
+const AXLES = [-118, 150];
+/** Body outline, the side windows cut out (even-odd fill), with wheel arches. */
+const CAR_BODY =
+  'M-196,-22 L-200,-62 Q-200,-90 -178,-94 L-150,-98 L-96,-146 Q-88,-152 -76,-152 L40,-152 Q52,-152 60,-144 L116,-102 L214,-92 Q240,-88 242,-66 L242,-34 Q242,-22 230,-22 L188,-22 A38,38 0 0 0 112,-22 L-80,-22 A38,38 0 0 0 -156,-22 Z ' +
+  'M-138,-90 L-136,-100 L-92,-140 L-50,-140 L-50,-90 Z M-40,-90 L-40,-142 L38,-142 Q46,-142 52,-136 L106,-95 L104,-90 Z';
+/** The far side of the car seen through the windows: dark interior, a lighter far window. */
+const CAR_INSIDE = '<path d="M-150,-84 L-96,-150 L48,-150 L124,-84 Z" fill="#2c3038"/><path d="M-120,-104 L-88,-136 L36,-136 L80,-104 Z" fill="#5f6b78"/>';
+/** The driver's seat behind them: backrest leaning back, headrest behind the head. Far side of the car, so it draws with the interior. */
+const SEAT =
+  '<path d="M-14,-84 L-17,-114 Q-18,-119 -24,-119 L-34,-118 Q-39,-117 -38.5,-112 L-36,-84 Z" fill="#474c55"/>' +
+  '<path d="M-24,-119 V-125 M-30,-119 V-125" stroke="#9097a0" stroke-width="1.6"/>' +
+  '<rect x="-39" y="-140" width="24" height="16" rx="6" fill="#474c55"/>' +
+  '<path d="M-33,-116 L-35.5,-86" stroke="#3a3e46" stroke-width="2" fill="none"/>';
+
+/** Steering wheel ahead of the driver, seen from the side (a tilted ring), top just above the door. */
+const WHEEL_AT: [number, number] = [44, -104];
+
+function wheel(x: number): string {
+  const spokes = Array.from({ length: 5 }, (_, i) => {
+    const a = (i / 5) * Math.PI * 2;
+    return `M${x},${-WHEEL_R} L${(x + Math.cos(a) * 15).toFixed(1)},${(-WHEEL_R + Math.sin(a) * 15).toFixed(1)}`;
+  }).join(' ');
+  return `<circle cx="${x}" cy="${-WHEEL_R}" r="${WHEEL_R}" fill="#1f2125"/>
+    <circle cx="${x}" cy="${-WHEEL_R}" r="18" fill="#b9bec6"/>
+    ${stroke(spokes, '#7d838c', 3.2)}
+    <circle cx="${x}" cy="${-WHEEL_R}" r="4" fill="#5d636b"/>`;
+}
+
+/**
+ * The driver's near hand on the steering wheel (about 10 o'clock), the forearm rising from below the
+ * door – so they drive while looking at you. The wheel faces the driver: its top leans forward, the
+ * column runs down to the dashboard. Drawn over the driver, under the car body.
+ */
+function steering(p: Person): string {
+  const [x, y] = WHEEL_AT;
+  const tilt = 22;
+  // A point on the rim (wheel coordinates, before the tilt) where the hand grips.
+  const a = (tilt * Math.PI) / 180;
+  const [gx, gy] = [-4, -6];
+  const hx = x + gx * Math.cos(a) - gy * Math.sin(a);
+  const hy = y + gx * Math.sin(a) + gy * Math.cos(a);
+  // The far (left) arm in a long sleeve, behind the torso, a shade darker: upper arm and forearm lengths (cm) give the elbow, bent downwards.
+  const shoulder = seated([19.6 * SIDE_ON, -138.4]);
+  const hand: Pt = [hx - 1.5, hy + 1];
+  const [l1, l2] = [27, 25];
+  const [dx, dy] = [hand[0] - shoulder[0], hand[1] - shoulder[1]];
+  const d = Math.min(l1 + l2 - 0.1, Math.hypot(dx, dy));
+  const bend = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
+  const dir = Math.atan2(dy, dx) + bend; // + turns towards +y: the elbow hangs below the line
+  const elbow: Pt = [shoulder[0] + l1 * Math.cos(dir), shoulder[1] + l1 * Math.sin(dir)];
+  const wrist = mix(elbow, hand, 0.86);
+  const far = shade(p.shirt, 0.8);
+  const arm = `${stroke(`M${pt(shoulder)} L${pt(elbow)} L${pt(wrist)}`, far, 8.6).replace('stroke-linecap="round"', 'stroke-linecap="round" stroke-linejoin="round"')}
+    ${stroke(`M${pt(mix(elbow, hand, 0.8))} L${pt(wrist)}`, shade(far, 0.85), 8.6).replace('stroke-linecap="round"', 'stroke-linecap="butt"')}`;
+  return `${stroke(`M${x},${y} L${x + 30},${y + 14}`, '#17191c', 4)}
+    <ellipse cx="${x}" cy="${y}" rx="4" ry="20" transform="rotate(${tilt} ${x} ${y})" fill="none" stroke="#17191c" stroke-width="4"/>
+    ${arm}
+    <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="3.8" fill="${p.skin}"/>
+    ${stroke(`M${(hx - 3).toFixed(1)},${(hy + 2).toFixed(1)} Q${hx.toFixed(1)},${(hy - 3.5).toFixed(1)} ${(hx + 3.5).toFixed(1)},${(hy + 1).toFixed(1)}`, shade(p.skin, 0.8), 0.8)}`;
+}
+
+/** The near (right) arm, a shade lighter than the torso, hanging from the shoulder down behind the door. */
+function nearArm(p: Person): string {
+  const shoulder = seated([2, -137]);
+  const elbow: Pt = [shoulder[0] + 8, shoulder[1] + 28];
+  return stroke(`M${pt(shoulder)} L${pt(elbow)}`, shade(p.shirt, 1.14), 8.6);
+}
+
+/** The car's body in the person's car colour, drawn over the seated driver. */
+function car(p: Person): string {
+  const dark = shade(p.car, 0.72);
+  return `${AXLES.map(wheel).join('')}
+    <path d="${CAR_BODY}" fill="${p.car}" fill-rule="evenodd"/>
+    <path d="M-50,-90 V-140 M-40,-90 V-142" stroke="${dark}" stroke-width="3"/>
+    <path d="M-80,-30 L112,-30" stroke="${dark}" stroke-width="2"/>
+    <path d="M-44,-90 L-46,-30 M108,-98 L110,-30" stroke="${dark}" stroke-width="1.6" fill="none"/>
+    <rect x="-34" y="-86" width="18" height="4" rx="2" fill="${dark}"/>
+    <rect x="-112" y="-86" width="18" height="4" rx="2" fill="${dark}"/>
+    <path d="M100,-104 L118,-112 Q124,-110 122,-102 Z" fill="${dark}"/>
+    <path d="M226,-84 Q240,-82 241,-70 L224,-72 Z" fill="#f7f1d0"/>
+    <path d="M-199,-84 L-188,-86 L-188,-70 L-200,-70 Z" fill="#b3202a"/>
+    <path d="M-200,-26 L-200,-40 M242,-26 L242,-40" stroke="#2a2c30" stroke-width="5"/>`;
+}
+
 // ---------- the whole figure ----------
 
 /**
@@ -251,12 +355,17 @@ const squintEye = (x: number) =>
  * the arms, tilts the head and makes the person smile; with `separateArms` the arms are left out
  * of `body` so the caller can draw them on their own (see `figureArms`). `smile`: the in-focus smile.
  */
+/** Where the driver's eyes are (m): sideways from the person's usual place, and height above the ground. */
+const DRIVER_EYES = seated([0, -165]);
+export const DRIVER_EYES_M = { dx: DRIVER_EYES[0] / 100, height: -DRIVER_EYES[1] / 100 };
+
 export function figure(
   id: PersonId,
   pxPerCm: number,
   pose: Pose | null = null,
   separateArms = false,
   smile: Smile | null = null,
+  inCar = false,
 ): FigureParts {
   const p = PEOPLE[id];
   const t = TONES[id];
@@ -266,18 +375,23 @@ export function figure(
   const squint = face?.variant === 'squint' && face.amount > 0.5;
   const head = (svg: string) => `<g transform="${HEAD_TRANSFORM}">${svg}</g>`;
   // The head tilts about the base of the neck.
-  const tilt = pose?.tilt ?? 0;
+  // In a car the head turns back upright against the driver's lean.
+  const tilt = (pose?.tilt ?? 0) + (inCar ? LEAN_DEG : 0);
   const tilted = (svg: string) => (tilt ? `<g transform="rotate(${tilt.toFixed(2)} 0 -146)">${svg}</g>` : svg);
+  // In a car the driver sits lower, without legs (they'd show under the car), behind the door.
+  const seat = (svg: string) => (inCar ? `<g transform="translate(0 ${SEATED_DROP_CM}) rotate(${-LEAN_DEG} ${HIP[0]} ${HIP[1]})">${svg}</g>` : svg);
   return {
     defs: noseDefs(id, t),
-    ears: tilted(head(`<path d="${EARS}" fill="${p.skin}"/>${stroke(EAR_FOLD, t.earFold, 0.7)}`)),
-    body: `${legs(p, t)}${separateArms ? '' : arms(p, t, pose)}
+    ears: (inCar ? CAR_INSIDE + SEAT : '') + seat(tilted(head(`<path d="${EARS}" fill="${p.skin}"/>${stroke(EAR_FOLD, t.earFold, 0.7)}`))),
+    // The driver's body faces the road: seen from the side, much narrower; the head turns to the camera.
+    // In a car: wheel and far arm behind the driver's torso, the near arm in front of it, then the car body.
+    body: (inCar ? steering(p) : '') + seat(`${inCar ? '' : legs(p, t)}${separateArms || inCar ? '' : arms(p, t, pose)}
       ${tilted(head(`<path d="${NECK}" fill="${p.skin}"/><path d="${FACE}" fill="${t.face}"/>`))}
-      <path d="${SHIRT}" fill="${p.shirt}"/>
+      <path d="${SHIRT}" fill="${p.shirt}"${inCar ? ` transform="scale(${SIDE_ON} 1)"` : ''}/>
       ${tilted(`${head(`<g transform="translate(2 2)">${HAIR[p.style](p.hair, t.hairHighlight)}</g>`)}
       ${squint ? squintEye(-4.8) + squintEye(4.8) : drawEye(-4.8, pxPerCm) + drawEye(4.8, pxPerCm)}
-      ${drawMouth(t, face)}`)}`,
-    nose: tilted(drawNose(id, t, pxPerCm)),
+      ${drawMouth(t, face)}`)}`) + (inCar ? nearArm(p) + car(p) : ''),
+    nose: seat(tilted(drawNose(id, t, pxPerCm))),
   };
 }
 

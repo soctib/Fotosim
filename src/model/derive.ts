@@ -92,6 +92,8 @@ export interface DerivedElement {
   heightFractionPerM: number;
   /** Speed across the frame relative to the photographer (m/s). */
   relativeSpeedMs: number;
+  /** A person driving sits in a car (drawn as one, the face in the open side window). */
+  inCar: boolean;
   /** Sideways smear from movement, relative to the circle of confusion (≤ 1 = sharp). */
   movementBlur: number;
   /** The same smear as a fraction of the image width (for rendering). */
@@ -240,6 +242,7 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
         el.id === 'background' ? NaN : frameHeightFraction(f, PERSON_HEIGHT_M, el.distanceM, sensor),
       heightFractionPerM: frameHeightFraction(f, 1, el.distanceM, sensor),
       relativeSpeedMs: speed,
+      inCar: el.id !== 'background' && el.motion === 'drive',
       movementBlur: relativeMovementBlur(speed, t, f, el.distanceM, sensor),
       movementBlurFractionOfWidth: movementBlurFractionOfWidth(speed, t, f, el.distanceM, sensor),
     };

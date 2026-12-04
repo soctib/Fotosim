@@ -183,7 +183,7 @@ export const CONTROLS: Record<ControlId, ManualEntry> = {
   },
   'element:person1': {
     label: t.elements.person1,
-    text: `Zeile in der Tafel ${q(t.controls.sectionScene)}: Checkbox mit dem Namen (anzeigen), Auswahlliste ${q(t.elements.motion)} (${Object.values(t.motion.subject).map(q).join(', ')}), Entfernung als Zahl in m, Knopf ${q(t.elements.focusHere)}. Im Diagramm verschiebbar, im Bild antippbar.`,
+    text: `Zeile in der Tafel ${q(t.controls.sectionScene)}: Checkbox mit dem Namen (anzeigen), Auswahlliste ${q(t.elements.motion)} (${Object.values(t.motion.subject).map(q).join(', ')}), Entfernung als Zahl in m, Knopf ${q(t.elements.focusHere)}. Im Diagramm verschiebbar, im Bild antippbar. Mit ${q(t.motion.subject.drive)} sitzt die Person im Kamerabild in einem Auto (von der Seite, Gesicht im offenen Fenster, Augen auf gut 1,2 m) – in jeder Lichtsituation, auch im Wohnzimmer.`,
     fields: ['scene.elements[person1].visible', 'scene.elements[person1].motion', 'scene.elements[person1].distanceM'],
   },
   'element:person2': {
