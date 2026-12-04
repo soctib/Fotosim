@@ -11,7 +11,10 @@ import { activeSensor } from './focal';
 import { displayStops, dynamicRange, layerTone, sceneContrast, type DynamicRange, type LayerTone } from './dynamicRange';
 import { classifyExposure, exposureOffsetStops, type ExposureClass } from './exposure';
 import {
+  flashDurationS,
   flashFullOffsetStops,
+  flashMovementBlur,
+  flashShare,
   flashZone,
   litOffsetStops,
   ttlPowerReductionStops,
@@ -54,7 +57,6 @@ import {
 import {
   classifyMovement,
   movementBlurFractionOfWidth,
-  movementBlurMm,
   relativeMovementBlur,
   relativeSpeedMs,
   type MovementClass,
@@ -92,6 +94,12 @@ export interface DerivedElement {
   heightFractionPerM: number;
   /** Speed across the frame relative to the photographer (m/s). */
   relativeSpeedMs: number;
+  /**
+   * With flash: the share of this element's light from the flash, whose part the burst freezes
+   * (smear over the flash duration), and the ambient ghost's smear over the whole shutter time
+   * (fractions of the image width). `movementBlur` weighs both by their share. Null without flash.
+   */
+  flashFreeze: { share: number; frozenBlurFractionOfWidth: number; ghostBlurFractionOfWidth: number } | null;
   /** A person driving sits in a car (drawn as one, the face in the open side window). */
   inCar: boolean;
   /** Sideways smear from movement, relative to the circle of confusion (≤ 1 = sharp). */
@@ -153,7 +161,8 @@ export interface Derived {
     crushed: Layer[];
   };
   /** Flash on: its zone (null while the ambient light alone is enough) and the TTL power reduction. */
-  flash: { zone: FlashZone | null; powerReductionStops: number } | null;
+  /** `durationS`: how long the burst lasts (it freezes movement in the flash's share of the light). */
+  flash: { zone: FlashZone | null; powerReductionStops: number; durationS: number } | null;
   /** Handheld limits for the photographer's movement (Infinity on a tripod). */
   shake: { limitS: number; limitIsS: number; cls: ShakeClass; blurFactor: number };
   /** Visible persons smeared visibly by movement (movementBlur > 1), nearest first. */
@@ -216,7 +225,7 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
     // TTL metering goes by the dial too: it sees everything `mismatch` stops darker or brighter.
     const reduction = ttlPowerReductionStops(ambient - mismatch, fullAtFocus - mismatch);
     subject = litOffsetStops(ambient, fullAtFocus, reduction);
-    flash = { zone: flashZone(gn, N, iso, ambient), powerReductionStops: reduction };
+    flash = { zone: flashZone(gn, N, iso, ambient), powerReductionStops: reduction, durationS: flashDurationS(reduction) };
   }
 
   const dr = dynamicRange(sensor, iso);
@@ -225,11 +234,18 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
     const own = el.id === 'background' ? contrast.sceneryStops : 0;
     const drawn = el.id === 'background' ? preset.sceneryStops : 0;
     let brightness = ambient + own;
+    let share = 0;
     if (flash) {
       const full = flashFullOffsetStops(sensor.flashGuideNumber, N, iso, el.distanceM);
       brightness = litOffsetStops(ambient + own, full, flash.powerReductionStops);
+      share = flashShare(ambient + own, full - flash.powerReductionStops);
     }
     const speed = relativeSpeedMs(el.motion, settings.motion);
+    const ambientBlur = relativeMovementBlur(speed, t, f, el.distanceM, sensor);
+    const ambientFraction = movementBlurFractionOfWidth(speed, t, f, el.distanceM, sensor);
+    const burst = flash ? Math.min(t, flash.durationS) : t;
+    const frozenBlur = relativeMovementBlur(speed, burst, f, el.distanceM, sensor);
+    const frozenFraction = movementBlurFractionOfWidth(speed, burst, f, el.distanceM, sensor);
     return {
       id: el.id,
       distanceM: el.distanceM,
@@ -243,8 +259,9 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
       heightFractionPerM: frameHeightFraction(f, 1, el.distanceM, sensor),
       relativeSpeedMs: speed,
       inCar: el.id !== 'background' && el.motion === 'drive',
-      movementBlur: relativeMovementBlur(speed, t, f, el.distanceM, sensor),
-      movementBlurFractionOfWidth: movementBlurFractionOfWidth(speed, t, f, el.distanceM, sensor),
+      flashFreeze: flash ? { share, frozenBlurFractionOfWidth: frozenFraction, ghostBlurFractionOfWidth: ambientFraction } : null,
+      movementBlur: flashMovementBlur(share, frozenBlur, ambientBlur),
+      movementBlurFractionOfWidth: flashMovementBlur(share, frozenFraction, ambientFraction),
     };
   });
 
@@ -353,7 +370,7 @@ function subjectResolution(
   shakeFactor: number,
   focused: DerivedElement | null,
 ): Resolution {
-  const { focalLengthMm: f, aperture: N, shutterS: t, iso, focusDistanceM: focus } = settings;
+  const { focalLengthMm: f, aperture: N, iso, focusDistanceM: focus } = settings;
   // Pixel pitch and lens come from the real sensor; the frame is the crop.
   const areaUm2 = sensor.widthMm * sensor.heightMm * 1e6;
   const W = sensor.widthMm / zoom;
@@ -364,7 +381,8 @@ function subjectResolution(
     diffraction: diffractionBlurUm(N),
     lens,
     defocus: focused ? blurDiscMm(f, N, focus, focused.distanceM) * 1000 : 0,
-    motion: focused ? movementBlurMm(focused.relativeSpeedMs, t, f, focused.distanceM) * 1000 : 0,
+    // With flash part of the subject is frozen: the share-weighted smear (see flashMovementBlur).
+    motion: focused ? focused.movementBlur * cocMm * 1000 : 0,
     shake: shakeBlurUm(shakeFactor, cocMm),
   };
   if (sensor.isFilm) {

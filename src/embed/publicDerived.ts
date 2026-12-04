@@ -46,6 +46,7 @@ function elementView(e: DerivedElement): P.ElementView {
     focusBlur: e.relativeBlur,
     movementBlur: e.movementBlur,
     movementCls: classifyMovement(e.movementBlur),
+    flashShare: e.flashFreeze ? e.flashFreeze.share : null,
     sharp: e.relativeBlur <= 1 && e.movementBlur <= 1,
   };
 }
@@ -97,6 +98,7 @@ export function publicDerived(d: Derived): P.PublicDerived {
         strongUnderM: finite(d.flash.zone.strongUnderM),
       },
       powerReductionStops: d.flash.powerReductionStops,
+      durationS: d.flash.durationS,
     },
     framing: {
       equivalentFocalMm: d.zoom.equivalentFocalMm,

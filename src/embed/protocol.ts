@@ -232,8 +232,15 @@ export interface ElementView {
   distanceM: number;
   /** Defocus blur, multiples of the sharpness limit. */
   focusBlur: number;
-  /** Motion blur from its own and the photographer's movement, multiples of the sharpness limit. */
+  /**
+   * Motion blur from its own and the photographer's movement, multiples of the sharpness limit. With
+   * flash the burst freezes the flash's share of the light (smear over `flash.durationS`), the ambient
+   * rest smears over the shutter time as a ghost, which counts once it carries more than 5 % of the
+   * light (fully from 25 %): the larger of the two.
+   */
   movementBlur: number;
+  /** Share of its light from the flash, 0…1 (null when the flash is off). Far beyond the flash's reach ≈ 0. */
+  flashShare: number | null;
   movementCls: MovementClass;
   /** focusBlur ≤ 1 and movementBlur ≤ 1. Camera shake is separate: see `shake`. */
   sharp: boolean;
@@ -322,6 +329,8 @@ export interface PublicDerived {
     } | null;
     /** TTL turned the flash down by this much, stops. */
     powerReductionStops: number;
+    /** How long the burst lasts, s: 1/1000 at full power, half per stop of reduction, down to 1/20000. */
+    durationS: number;
   } | null;
   framing: {
     /** Full-frame equivalent focal length of the photo as shown (with digital zoom), mm. */

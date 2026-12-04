@@ -4,7 +4,11 @@ import { derive } from '../src/model/derive';
 import {
   FLASH_MIN_POWER_STOPS,
   FLASH_TOO_CLOSE_STOPS,
+  flashDurationS,
   flashFullOffsetStops,
+  flashMovementBlur,
+  flashShare,
+  ghostVisibility,
   flashIdealDistanceM,
   flashZone,
   litOffsetStops,
@@ -92,5 +96,69 @@ describe('phone LED "flash"', () => {
     expect(r.settings.shutterS).toBeCloseTo(FLASH_SYNC_S, 6);
     const p = resolveMode({ ...phone, mode: 'M', shutterS: 1 / 4000 }, SENSORS.iphoneXR, 10);
     expect(p.settings.shutterS).toBeCloseTo(1 / 4000, 8);
+  });
+});
+
+describe('flash freezes movement', () => {
+  it('the burst: 1/1000 s at full power, half per stop, never below 1/20000 s', () => {
+    expect(flashDurationS(0)).toBeCloseTo(1 / 1000, 10);
+    expect(flashDurationS(2)).toBeCloseTo(1 / 4000, 10);
+    expect(flashDurationS(FLASH_MIN_POWER_STOPS)).toBeCloseTo(1 / 20000, 10);
+  });
+
+  it('flash share and the ghost: faint ghosts do not count, strong ones fully', () => {
+    expect(flashShare(-3, -3)).toBeCloseTo(0.5, 10);
+    expect(flashShare(-Infinity, 0)).toBe(1);
+    expect(ghostVisibility(0.04)).toBe(0);
+    expect(ghostVisibility(0.15)).toBeCloseTo(0.5, 10);
+    expect(ghostVisibility(0.5)).toBe(1);
+    // No flash (share 0, burst = shutter): just the ambient smear.
+    expect(flashMovementBlur(0, 40, 40)).toBe(40);
+    expect(flashMovementBlur(0.97, 1.5, 40)).toBe(1.5);
+    expect(flashMovementBlur(0.8, 1.5, 40)).toBeCloseTo(30, 10);
+  });
+
+  const scene = (lightPresetId: string, distanceM: number) => ({
+    ...initialState.scene,
+    lightPresetId,
+    elements: initialState.scene.elements.map((e) =>
+      e.id === 'person1' ? { ...e, motion: 'drive' as const, distanceM, visible: true } : e,
+    ),
+  });
+  const car = (camera: Partial<CameraSettings>, light: string, distanceM: number) => {
+    const d = derive(
+      { ...initialState.camera, sensorId: 'fullFrame', lensId: 'pro24_70', focalLengthMm: 35, mode: 'M', autoIso: false, afTarget: 'person1', ...camera },
+      scene(light, distanceM),
+    );
+    return { d, el: d.elements.find((e) => e.id === 'person1')! };
+  };
+
+  it('a car in the living room: the flash takes it from smeared to nearly sharp', () => {
+    const without = car({ shutterS: 1 / 250, aperture: 11, iso: 3200, flashOn: false }, 'livingRoom', 4);
+    const flash = car({ shutterS: 1 / 250, aperture: 11, iso: 3200, flashOn: true }, 'livingRoom', 4);
+    expect(flash.d.exposureClass).toBe('ok');
+    expect(flash.el.flashFreeze!.share).toBeGreaterThan(0.9);
+    expect(without.el.movementBlur).toBeGreaterThan(10);
+    expect(flash.el.movementBlur).toBeLessThan(2); // the burst itself still smears a little at 50 km/h, 4 m
+    expect(flash.d.subject!.movementCls).toBe('slight');
+  });
+
+  it('fill flash in sun does not freeze: the ambient light dominates', () => {
+    const { el } = car({ shutterS: 1 / 250, aperture: 8, iso: 100, flashOn: true }, 'sun', 4);
+    expect(el.flashFreeze!.share).toBeLessThan(0.05);
+    expect(el.movementBlur).toBeGreaterThan(10);
+  });
+
+  it('far beyond its reach the flash adds little light and freezes nothing', () => {
+    const settings = { shutterS: 1 / 250, aperture: 4, iso: 800 };
+    const { el } = car({ ...settings, flashOn: true }, 'nightStreet', 40);
+    const without = car({ ...settings, flashOn: false }, 'nightStreet', 40).el;
+    expect(el.flashFreeze!.share).toBeLessThan(0.75);
+    expect(el.movementBlur).toBeCloseTo(without.movementBlur, 10);
+  });
+
+  it('panning still keeps the car sharp, flash or not', () => {
+    const { el } = car({ shutterS: 1 / 30, aperture: 8, iso: 400, flashOn: true, motion: 'drive' }, 'livingRoom', 4);
+    expect(el.movementBlur).toBe(0);
   });
 });

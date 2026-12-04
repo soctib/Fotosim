@@ -555,7 +555,7 @@ export const de = {
     motion:
       'Wie sich die Person bewegt (quer durchs Bild). Während der Belichtung legt sie ein Stück Weg zurück und verwischt – je schneller, je näher und je länger die Brennweite, desto stärker. Auch wer still steht, schwankt und atmet ein wenig. Gegen Bewegung hilft nur eine kürzere Zeit, weder Stabilisator noch Stativ. Bewegst du dich mit, zählt nur der Unterschied: Gehst du neben jemandem her, bleibt er scharf.',
     movement:
-      'Wie stark das Motiv im Fokus ({subject}) während der Belichtung verwischt, weil es sich gegenüber dir bewegt. Über der Linie gilt es nicht mehr als scharf. Dagegen hilft eine kürzere Zeit, mehr Abstand, eine kürzere Brennweite – oder du bewegst dich mit. Das Verwackeln deiner Hand zeigt dagegen der Bereich unter der Belichtungszeit.',
+      'Wie stark das Motiv im Fokus ({subject}) während der Belichtung verwischt, weil es sich gegenüber dir bewegt. Über der Linie gilt es nicht mehr als scharf. Dagegen hilft eine kürzere Zeit, mehr Abstand, eine kürzere Brennweite, der Blitz – oder du bewegst dich mit. Das Verwackeln deiner Hand zeigt dagegen der Bereich unter der Belichtungszeit.',
     iso: 'Verstärkung des Signals. Höhere ISO = heller, aber mehr Rauschen. Der Name stammt vom Film, wo er die Empfindlichkeit angibt – früher hieß der Wert dort ASA.',
     isoFilm:
       'Beim Film legt der eingelegte Film die Empfindlichkeit fest, nicht die Kamera. Früher hieß der Wert ASA – ISO 400 und ASA 400 sind dasselbe.\n\nAm ISO-Rad der Kamera stellst du ein, welcher Film drin ist; danach richtet sich der Belichtungsmesser. Stimmt das Rad nicht, belichtet die Kamera falsch, ohne es zu merken: Steht es auf 100 bei einem 400er-Film, wird jedes Bild zwei Stufen überbelichtet – die Anzeige sagt trotzdem „passt“. Farbnegativfilm verzeiht Überbelichtung, Unterbelichtung kaum.',
@@ -569,7 +569,7 @@ export const de = {
     stabilized:
       'Der Stabilisator gleicht kleine Wackler der Hand aus – etwa zwei Blendenstufen längere Zeiten werden möglich. Gegen Bewegung der Personen hilft er nicht.',
     flash:
-      'Der Blitz reicht nur ein paar Meter. Was weiter weg ist, bleibt dunkel. Im Graph siehst du die Reichweite. Bei Gegenlicht hellt er das Gesicht auf, und die Kamera kann für den hellen Hintergrund belichten (Aufhellblitz).',
+      'Der Blitz reicht nur ein paar Meter. Was weiter weg ist, bleibt dunkel. Im Graph siehst du die Reichweite.\n\nDer Blitz ist ein sehr kurzer Lichtblitz – 1/1000 s bei voller Leistung, gedrosselt noch viel kürzer. Was sein Licht abbekommt, friert er ein, auch wenn die Belichtungszeit länger ist. Das restliche Umgebungslicht wirkt aber die ganze Belichtungszeit lang: Ist es hell genug, liegt ein verwischter Schatten über dem eingefrorenen Bild. Im Dunkeln friert der Blitz Bewegung also gut ein, im Sonnenlicht kaum.\n\n Bei Gegenlicht hellt er das Gesicht auf, und die Kamera kann für den hellen Hintergrund belichten (Aufhellblitz).',
     focus:
       'Auf diese Entfernung ist scharfgestellt. Davor und dahinter wird es allmählich unscharf. Schärfentiefe gerade: {dof}.',
     exposure:

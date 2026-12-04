@@ -253,6 +253,12 @@ All formulas use mm for focal length/sensor, m for distances, s for shutter.
   Built-in flash syncs at max 1/250 s (and ≥ 1/60 s in auto-shutter modes); a phone LED has no such limits.
   Zone from ambient + flash: too close = over by ≥ 1 stop even at minimum power; range = full power reaches 0;
   slight/strong under = −1/−2 stops. Boundaries the ambient light already clears are ∞; ambient ≥ 0 → no zone.
+  **Freezing**: the burst lasts 1/1000 s at full power, half per stop of TTL reduction, ≥ 1/20000 s
+  (`flashDurationS`). Per element the flash's share of the light (`flashShare`, by distance) is frozen by the burst;
+  the ambient rest smears over the shutter time as a ghost that counts from 5 % of the light, fully from 25 %
+  (`ghostVisibility`). `movementBlur` = max(burst smear, visibility · ambient smear), also in the effective
+  resolution. The camera image draws the person frozen with the ghost over it at its share. Physically honest:
+  a car at 50 km/h, 4 m, 35 mm stays "slightly smeared" even with the shortest burst correct exposure allows.
 - **Lens limit** (`lens.ts`): widest aperture log-interpolated over the equivalent focal range (28–70 kit: f/3.5 to f/5.6), rounded to the next list value that isn't faster. All modes clamp to it.
 - **Modes** (`modes.ts`): brute-force search over the discrete value lists, minimising
   `10·|subject offset| + shake penalties + aperture preference (P) + ISO preference (auto ISO)`.

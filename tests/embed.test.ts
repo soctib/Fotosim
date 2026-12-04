@@ -243,6 +243,7 @@ describe('publicDerived', () => {
         "subject.focusBlur",
         "subject.movementBlur",
         "subject.movementCls",
+        "subject.flashShare",
         "subject.sharp",
         "subject.relativeSpeedMs",
         "elements",

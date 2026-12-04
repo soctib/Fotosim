@@ -173,6 +173,11 @@ export function mountSim(root: HTMLElement, store: Store): void {
             heightFractionPerM: el.heightFractionPerM / z,
             blurFractionOfWidth: el.blurFractionOfWidth / z,
             movementBlurFractionOfWidth: el.movementBlurFractionOfWidth / z,
+            flashFreeze: el.flashFreeze && {
+              share: el.flashFreeze.share,
+              frozenBlurFractionOfWidth: el.flashFreeze.frozenBlurFractionOfWidth / z,
+              ghostBlurFractionOfWidth: el.flashFreeze.ghostBlurFractionOfWidth / z,
+            },
           };
     const view = cropView(d, scenery, W, H);
     const zoomed = (svg: string) => (z === 1 ? svg : `<g transform="matrix(${z} 0 0 ${z} ${view.tx.toFixed(2)} ${view.ty.toFixed(2)})">${svg}</g>`);
@@ -217,6 +222,11 @@ export function mountSim(root: HTMLElement, store: Store): void {
         // Persons blur per part (nose, face, ears sit at different distances), so the light goes into
         // each part's filter too, ahead of the blur. Movement adds a sideways smear on top of the defocus.
         const move = moveSigma(el) / z;
+        // Flash and ambient light both count: the flash's share drawn frozen, the ambient share as a
+        // ghost smeared over the whole shutter time, laid over it at its share of the light.
+        const ff = el.flashFreeze;
+        const split = ff && ff.share > 0.01 && ff.share < 0.99 && ff.ghostBlurFractionOfWidth > ff.frozenBlurFractionOfWidth * 1.5;
+        const smearSigma = (fraction: number) => Math.min(MAX_BLUR_PX, L(fraction * W * SIGMA_PER_SMEAR)) / z;
         const id = el.id;
         // Sharp eyes smile (the graph may have noticed first: animate whenever a fade runs).
         smiles.update(id, eyesSharp(el), performance.now());
@@ -225,11 +235,15 @@ export function mountSim(root: HTMLElement, store: Store): void {
           const now = performance.now();
           const waving =
             wave?.id === id ? { now: poseAt(wave, now), samples: exposureSamples(wave, now, d.settings.shutterS * 1000) } : null;
-          svg.innerHTML = zoomed(
+          const draw = (smear: number, key = '') =>
             drawPerson(uncropped(el), W, H, z, toneLine(gain(el.exposureOffsetStops), el.tone), (dm) => {
               const sigma = sigmaAt(el.distanceM + dm);
-              return `${Math.min(MAX_BLUR_PX, Math.hypot(sigma, move)).toFixed(2)} ${sigma.toFixed(2)}`;
-            }, waving, smiles.at(id, now)),
+              return `${Math.min(MAX_BLUR_PX, Math.hypot(sigma, smear)).toFixed(2)} ${sigma.toFixed(2)}`;
+            }, waving, smiles.at(id, now), key);
+          svg.innerHTML = zoomed(
+            split
+              ? `${draw(smearSigma(ff.frozenBlurFractionOfWidth))}<g opacity="${(1 - ff.share).toFixed(3)}">${draw(smearSigma(ff.ghostBlurFractionOfWidth), '-ghost')}</g>`
+              : draw(move),
           );
         };
         paint();
@@ -497,6 +511,8 @@ function drawPerson(
   stdDeviation: (dm: number) => string,
   wave: { now: Pose | null; samples: { pose: Pose | null; weight: number }[] } | null = null,
   smile: Smile | null = null,
+  /** Tells a second copy's filters apart (the flash ghost). */
+  key = '',
 ): string {
   const { perM, groundY, cx } = projection(el, W, H);
   // sRGB like CSS brightness(), so the persons match the background layers.
@@ -504,7 +520,7 @@ function drawPerson(
     `<feFunc${c} type="linear" slope="${tone.slope.toFixed(3)}"${tone.intercept > 0 ? ` intercept="${tone.intercept.toFixed(3)}"` : ''}/>`;
   const light = `<feComponentTransfer color-interpolation-filters="sRGB">${fn('R')}${fn('G')}${fn('B')}</feComponentTransfer>`;
   const filter = (part: string, dm: number) =>
-    `<filter id="${el.id}-${part}" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+    `<filter id="${el.id}${key}-${part}" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
        ${light}<feGaussianBlur stdDeviation="${stdDeviation(dm)}"/></filter>`;
   // The figure is drawn in centimetres with the origin at the feet (see figurine.ts). The transform
   // sits on an inner group so each filter works in pixel units.
@@ -514,7 +530,7 @@ function drawPerson(
   const smear = wave !== null && wave.samples.length > 1;
   const parts = figure(id, (perM / 100) * zoom, wave?.now ?? null, smear, smile, el.inCar);
   const part = (name: string, body: string) =>
-    `<g filter="url(#${el.id}-${name})"><g transform="translate(${cx} ${groundY}) scale(${perM / 100})">${body}</g></g>`;
+    `<g filter="url(#${el.id}${key}-${name})"><g transform="translate(${cx} ${groundY}) scale(${perM / 100})">${body}</g></g>`;
   const arms = smear
     ? part(
         'body',

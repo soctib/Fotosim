@@ -33,6 +33,42 @@ export function ttlPowerReductionStops(ambientStops: number, flashFullStops: num
   return Math.min(FLASH_MIN_POWER_STOPS, Math.max(0, reduction));
 }
 
+/**
+ * The flash is a short burst: about 1/1000 s at full power, shorter as TTL throttles it (half per
+ * stop, as speedlights cut the burst short), down to 1/20000 s.
+ */
+export const FLASH_FULL_DURATION_S = 1 / 1000;
+export const FLASH_MIN_DURATION_S = 1 / 20000;
+export function flashDurationS(powerReductionStops: number): number {
+  return Math.max(FLASH_MIN_DURATION_S, FLASH_FULL_DURATION_S / 2 ** powerReductionStops);
+}
+
+/** Share (0…1) of an object's light that comes from the flash: ambient and flash-only exposure in stops. */
+export function flashShare(ambientStops: number, flashOnlyStops: number): number {
+  const ambient = 2 ** ambientStops;
+  const flash = 2 ** flashOnlyStops;
+  return flash / (ambient + flash);
+}
+
+/** Below this share of the light the ambient ghost doesn't show; from GHOST_FULL on it counts fully. */
+export const GHOST_INVISIBLE = 0.05;
+export const GHOST_FULL = 0.25;
+
+/** How much a ghost with this share of the light (0…1) counts: 0 invisible … 1 as blurred as without flash. */
+export function ghostVisibility(ambientShare: number): number {
+  return Math.min(1, Math.max(0, (ambientShare - GHOST_INVISIBLE) / (GHOST_FULL - GHOST_INVISIBLE)));
+}
+
+/**
+ * Movement blur with flash: the flash's share of the light is frozen by the short burst, the rest
+ * (ambient light) smears over the whole shutter time – a ghost as bright as its share. A faint ghost
+ * (a few per cent of the light) doesn't show; a strong one makes the picture look smeared as without
+ * flash. No flash: share 0, just the ambient smear.
+ */
+export function flashMovementBlur(share: number, frozenBlur: number, ambientBlur: number): number {
+  return Math.max(frozenBlur, ghostVisibility(1 - share) * ambientBlur);
+}
+
 /** Exposure of an object lit by ambient light plus flash at the given power reduction. */
 export function litOffsetStops(
   ambientStops: number,

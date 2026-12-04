@@ -133,7 +133,7 @@ export const CONTROLS: Record<ControlId, ManualEntry> = {
   },
   flash: {
     label: t.controls.flash,
-    text: `Checkbox (Kamera-Ansicht: Blitz auf den Blitzschuh stecken, Kompakte: Klappblitz, Handy: Knopf ${q('Blitz (LED)')}). Der Blitz reicht nur ein paar Meter; das Diagramm zeigt seine Reichweite. Bei Gegenlicht hellt er das Gesicht auf (Aufhellblitz). In A entscheidet die Kamera selbst.`,
+    text: `Checkbox (Kamera-Ansicht: Blitz auf den Blitzschuh stecken, Kompakte: Klappblitz, Handy: Knopf ${q('Blitz (LED)')}). Der Blitz reicht nur ein paar Meter; das Diagramm zeigt seine Reichweite. Bei Gegenlicht hellt er das Gesicht auf (Aufhellblitz). In A entscheidet die Kamera selbst. Der Blitz friert Bewegung ein: Sein Lichtanteil wirkt nur so lange wie der Blitz (1/1000 s bei voller Leistung, je Stufe weniger Leistung halb so lang, bis 1/20000 s), das Umgebungslicht die ganze Belichtungszeit – ein verwischter Geist, der ab 5 % Lichtanteil sichtbar wird und ab 25 % voll zählt. Im dunklen Raum friert der Blitz also fast ein (ein Auto mit 50 km/h auf 4 m bleibt mit dem kürzesten nötigen Blitz noch leicht verwischt), im Sonnenlicht kaum. \`derived.elements[].flashShare\`: Lichtanteil des Blitzes, \`derived.flash.durationS\`: Blitzdauer.`,
     fields: ['camera.flashOn'],
   },
   lens: {
