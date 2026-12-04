@@ -181,7 +181,16 @@ export function mountSim(root: HTMLElement, store: Store): void {
             },
           };
     const view = cropView(d, scenery, W, H);
-    const zoomed = (svg: string) => (z === 1 ? svg : `<g transform="matrix(${z} 0 0 ${z} ${view.tx.toFixed(2)} ${view.ty.toFixed(2)})">${svg}</g>`);
+    // What of the uncropped, untilted drawing ends up in the picture (plus a margin for the blur):
+    // the persons' filters work on that region only.
+    const pad = 0.1;
+    const region: Region = {
+      x: (-view.tx / z) - (pad * W) / z,
+      y: (-view.ty / z) - (pad * H) / z,
+      w: ((1 + 2 * pad) * W) / z,
+      h: ((1 + 2 * pad) * H) / z,
+    };
+    const zoomed = (svg: string) => (z === 1 && view.ty === 0 ? svg : `<g transform="matrix(${z} 0 0 ${z} ${view.tx.toFixed(2)} ${view.ty.toFixed(2)})">${svg}</g>`);
 
     // Loupe: every blur, the pixels and the grain drawn m× larger, so "just sharp" and "slightly soft" differ.
     const m = store.get().ui.loupe ? loupeFactor((d.cocMm * z) / d.sensor.widthMm, W) : 1;
@@ -240,7 +249,7 @@ export function mountSim(root: HTMLElement, store: Store): void {
             drawPerson(uncropped(el), W, H, z, toneLine(gain(el.exposureOffsetStops), el.tone), (dm) => {
               const sigma = sigmaAt(el.distanceM + dm);
               return `${Math.min(MAX_BLUR_PX, Math.hypot(sigma, smear)).toFixed(2)} ${sigma.toFixed(2)}`;
-            }, waving, smiles.at(id, now), key);
+            }, waving, smiles.at(id, now), key, region);
           svg.innerHTML = zoomed(
             split
               ? `${draw(smearSigma(ff.frozenBlurFractionOfWidth))}<g opacity="${(1 - ff.share).toFixed(3)}">${draw(smearSigma(ff.ghostBlurFractionOfWidth), '-ghost')}</g>`
@@ -422,7 +431,14 @@ function toneCss({ slope, intercept: a }: ToneLine): string {
   return `brightness(${(slope / (1 - a)).toFixed(3)}) invert(1) brightness(${(1 - a).toFixed(3)}) invert(1)`;
 }
 
-/** Digital zoom transform: display = z · uncropped + (tx, ty). */
+interface Region {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Digital zoom and camera tilt in one transform: display = z · uncropped + (tx, ty). */
 interface CropView {
   z: number;
   tx: number;
@@ -441,22 +457,37 @@ function focusTarget(el: DerivedElement, target: Scenery['afTarget'], W: number,
 }
 
 /**
- * The crop is centred on the subject in focus (the frame centre if there is none), shifted only as
- * far as needed to stay inside the uncropped photo.
+ * The camera points level, but when the eyes of the person in focus would leave this band of the
+ * frame height (from the top) the photographer tilts the camera just enough to keep them in it – a
+ * driver seen from standing height close up or through a long lens, or a standing person seen from
+ * a car. Small angles: a tilt shifts the whole picture, horizon included.
+ */
+const EYES_BAND = [0.3, 0.5] as const;
+
+/**
+ * The tilt (above), then the digital crop centred on the subject in focus (the frame centre if
+ * there is none), shifted only as far as needed to stay inside the uncropped photo.
  */
 function cropView(d: Derived, scenery: Scenery, W: number, H: number): CropView {
   const z = d.zoom.factor;
-  if (z === 1) return { z, tx: 0, ty: 0 };
   const el = d.subject && d.elements.find((e) => e.id === d.subject!.id);
   let x = W / 2;
   let y = H / 2;
+  let tilt = 0;
   if (el) {
     const p = focusTarget({ ...el, heightFractionPerM: el.heightFractionPerM / z }, scenery.afTarget, W, H);
+    // The tilt is aimed in the cropped picture: the band applies to what you see.
+    if (el.id !== 'background') {
+      const shown = z * (p.y - H / 2) + H / 2;
+      const [lo, hi] = EYES_BAND.map((f) => f * H);
+      tilt = (shown > hi ? hi - shown : shown < lo ? lo - shown : 0) / z;
+    }
     x = p.x;
-    y = p.y;
+    y = p.y + tilt;
   }
+  if (z === 1) return { z, tx: 0, ty: tilt };
   const clamp = (v: number, size: number) => Math.min(size - size / (2 * z), Math.max(size / (2 * z), v));
-  return { z, tx: W / 2 - z * clamp(x, W), ty: H / 2 - z * clamp(y, H) };
+  return { z, tx: W / 2 - z * clamp(x, W), ty: H / 2 - z * clamp(y, H) + z * tilt };
 }
 
 /**
@@ -514,6 +545,8 @@ function drawPerson(
   smile: Smile | null = null,
   /** Tells a second copy's filters apart (the flash ghost). */
   key = '',
+  /** Where the filters work, in the drawing's pixels: what's visible after tilt and crop. */
+  region: Region = { x: 0, y: 0, w: W, h: H },
 ): string {
   const { perM, groundY, cx } = projection(el, W, H);
   // sRGB like CSS brightness(), so the persons match the background layers.
@@ -521,7 +554,7 @@ function drawPerson(
     `<feFunc${c} type="linear" slope="${tone.slope.toFixed(3)}"${tone.intercept > 0 ? ` intercept="${tone.intercept.toFixed(3)}"` : ''}/>`;
   const light = `<feComponentTransfer color-interpolation-filters="sRGB">${fn('R')}${fn('G')}${fn('B')}</feComponentTransfer>`;
   const filter = (part: string, dm: number) =>
-    `<filter id="${el.id}${key}-${part}" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+    `<filter id="${el.id}${key}-${part}" filterUnits="userSpaceOnUse" x="${region.x.toFixed(1)}" y="${region.y.toFixed(1)}" width="${region.w.toFixed(1)}" height="${region.h.toFixed(1)}">
        ${light}<feGaussianBlur stdDeviation="${stdDeviation(dm)}"/></filter>`;
   // The figure is drawn in centimetres with the origin at the feet (see figurine.ts). The transform
   // sits on an inner group so each filter works in pixel units.

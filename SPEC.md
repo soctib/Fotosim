@@ -74,6 +74,9 @@ persons blur per part (nose, face/body, ears at their own distances, SVG filters
 nose can be sharp and the eyes not. Close persons drift to the image centre (the photographer aims at them). The camera points level from eye height
 (`DerivedElement.cameraHeightM`): 1.65 m standing, 1.22 m when the photographer drives – level with a driver in the
 next car, so at 1.5–3 m you look through their side window.
+When the eyes of the person in focus would leave the band 30–50 % of the frame height (from the top) – a driver seen
+from standing height close up or through a long lens, a pedestrian seen from the car – the photographer tilts just
+enough to keep them in it (`sim.ts` `EYES_BAND`; small angles, so the whole picture shifts, horizon included).
 **Persons** (`ui/sim/figurine.ts`, drawn in cm, 175 cm tall, eyes at −165 cm): a figurine whose head outline (head,
 neck, ear bumps; 23 cm wide) and hair are based on Personas by Draftbit (CC BY 4.0, modified; credited in the README
 and the camera image's info text). Person 1: skin `#e5a07e`, hair `#6c4545`, short combover; person 2: skin

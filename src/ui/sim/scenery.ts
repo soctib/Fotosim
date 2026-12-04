@@ -53,12 +53,12 @@ function outdoorBackdrop(c: OutdoorColors, between: (W: number, H: number) => st
     const { groundY } = geom(bg, W, H);
     const mid = (c.skyMid ?? []).map(([o, col]) => `<stop offset="${o}" stop-color="${col}"/>`).join('');
     return `
-      <defs><linearGradient id="sc-sky" x1="0" y1="0" x2="0" y2="1">
+      <defs><linearGradient id="sc-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H / 2 + 1}">
         <stop offset="0" stop-color="${c.skyTop}"/>${mid}<stop offset="1" stop-color="${c.skyBottom}"/></linearGradient></defs>
-      <rect width="${W}" height="${H / 2 + 1}" fill="url(#sc-sky)"/>
+      <rect y="${-H}" width="${W}" height="${1.5 * H + 1}" fill="url(#sc-sky)"/>
       ${between(W, H)}
       <rect fill="${c.farGround}" y="${H / 2}" width="${W}" height="${Math.max(0, groundY - H / 2)}"/>
-      <rect fill="${c.nearGround}" y="${groundY}" width="${W}" height="${Math.max(0, H - groundY)}"/>`;
+      <rect fill="${c.nearGround}" y="${groundY}" width="${W}" height="${Math.max(0, 2 * H - groundY)}"/>`;
   };
 }
 
@@ -163,9 +163,9 @@ function roomBackdrop(c: RoomColors, extra: (g: Geom, W: number, H: number) => s
     const g = geom(bg, W, H);
     const ceilY = g.y(CEILING_M);
     return `
-      <rect fill="${c.ceiling}" width="${W}" height="${Math.max(0, ceilY)}"/>
+      <rect fill="${c.ceiling}" y="${-H}" width="${W}" height="${Math.max(0, ceilY + H)}"/>
       <rect fill="${c.wall}" y="${ceilY}" width="${W}" height="${Math.max(0, g.groundY - ceilY)}"/>
-      <rect fill="${c.floor}" y="${g.groundY}" width="${W}" height="${Math.max(0, H - g.groundY)}"/>
+      <rect fill="${c.floor}" y="${g.groundY}" width="${W}" height="${Math.max(0, 2 * H - g.groundY)}"/>
       ${extra(g, W, H)}`;
   };
 }
