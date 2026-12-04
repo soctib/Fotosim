@@ -6,7 +6,7 @@
 // Colours are what a correctly exposed photo would show: a night street stays dark with bright lamps.
 
 import type { DerivedElement } from '../../model/derive';
-import { CAMERA_HEIGHT_M, projection } from './projection';
+import { projection } from './projection';
 
 export interface Scenery {
   /** Shows through where blur fades the layers out at the frame edges. */
@@ -25,6 +25,7 @@ function geom(el: DerivedElement, W: number, H: number) {
   return {
     perM,
     groundY,
+    cameraHeightM: el.cameraHeightM,
     x: (lateralM: number) => W / 2 + lateralM * perM,
     y: (heightM: number) => groundY - heightM * perM,
     px: (m: number) => m * perM,
@@ -172,7 +173,7 @@ function roomBackdrop(c: RoomColors, extra: (g: Geom, W: number, H: number) => s
 /** Rows of ceiling light panels receding from the camera to the back wall (two columns). */
 function ceilingPanels(g: Geom, W: number, H: number, color: string): string {
   const parts: string[] = [];
-  const drop = CEILING_M - CAMERA_HEIGHT_M;
+  const drop = CEILING_M - g.cameraHeightM;
   // Each row is 1.6× closer than the previous: the same panel spacing seen in perspective.
   for (let k = 1, n = 0; n < 12; k *= 1.6, n++) {
     const perM = g.perM * k;

@@ -19,6 +19,11 @@ export const MOTION_SPEED_MS: Record<Motion, number> = {
   drive: 14,
 };
 
+/** Eye height of the photographer, where the camera is held (m): standing, or seated in a car. */
+export const STANDING_EYE_HEIGHT_M = 1.65;
+export const SEATED_EYE_HEIGHT_M = 1.22;
+export const cameraHeightM = (photographer: Motion) => (photographer === 'drive' ? SEATED_EYE_HEIGHT_M : STANDING_EYE_HEIGHT_M);
+
 /**
  * A person standing still still sways and breathes – a few cm/s in no fixed direction, so it
  * isn't cancelled by the photographer's movement. This is why portraits want ~1/60 s even on a tripod.

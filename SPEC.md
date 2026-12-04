@@ -62,7 +62,9 @@ Shown together with the bars as one foldable group. On phones (portrait) it stic
 controls scroll; folded away, the sharpness graph sticks instead (only outside simplified mode, which keeps it open).
 Layers: sky/ground, background scenery, persons – stacked by distance. The backdrop and scenery follow the light situation (sunny/cloudy/overcast/dusk garden with a house, office, living room, night street, candle-lit table), so a beginner sees what kind of light the preset means; indoor scenery still stands at the background distance. Background blur from `blurFractionOfWidth × imageWidthPx`;
 persons blur per part (nose, face/body, ears at their own distances, SVG filters), so with a shallow depth of field the
-nose can be sharp and the eyes not. Close persons drift to the image centre (the photographer aims at them).
+nose can be sharp and the eyes not. Close persons drift to the image centre (the photographer aims at them). The camera points level from eye height
+(`DerivedElement.cameraHeightM`): 1.65 m standing, 1.22 m when the photographer drives – level with a driver in the
+next car, so at 1.5–3 m you look through their side window.
 **Persons** (`ui/sim/figurine.ts`, drawn in cm, 175 cm tall, eyes at −165 cm): a figurine whose head outline (head,
 neck, ear bumps; 23 cm wide) and hair are based on Personas by Draftbit (CC BY 4.0, modified; credited in the README
 and the camera image's info text). Person 1: skin `#e5a07e`, hair `#6c4545`, short combover; person 2: skin

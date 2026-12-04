@@ -27,6 +27,13 @@ describe('derive().blurAt', () => {
 });
 
 describe('derive() layout and gear', () => {
+  it('the camera sits at eye height, lower when the photographer drives', () => {
+    const height = (motion: 'still' | 'drive') =>
+      derive({ ...initialState.camera, motion }, initialState.scene).elements.map((e) => e.cameraHeightM);
+    expect(height('still')).toEqual([1.65, 1.65, 1.65]);
+    expect(height('drive')).toEqual([1.22, 1.22, 1.22]);
+  });
+
   it('a driving person sits in a car; nobody else does', () => {
     const scene = {
       ...initialState.scene,

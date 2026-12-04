@@ -158,7 +158,7 @@ export const CONTROLS: Record<ControlId, ManualEntry> = {
   },
   cameraMotion: {
     label: t.controls.cameraMotion,
-    text: `Auswahlliste, wie du die Kamera hältst: ${Object.values(t.motion.camera).map(q).join(', ')}. Auf dem Stativ verwackelt nichts; im Gehen, Rennen oder aus dem Auto brauchst du kürzere Zeiten, und alles, was stillsteht, verwischt (Nahes stärker). Wer sich so schnell wie du bewegt, bleibt scharf.`,
+    text: `Auswahlliste, wie du die Kamera hältst: ${Object.values(t.motion.camera).map(q).join(', ')}. Auf dem Stativ verwackelt nichts; im Gehen, Rennen oder aus dem Auto brauchst du kürzere Zeiten, und alles, was stillsteht, verwischt (Nahes stärker). Wer sich so schnell wie du bewegt, bleibt scharf. Im Auto sitzt du: Die Kamera ist dann auf 1,22 m statt 1,65 m, auf Augenhöhe mit dem Fahrer im Auto nebenan. Deutliche Wischspuren im Hintergrund brauchen eine längere Zeit oder einen nahen Hintergrund (z.B. 28 mm, 1/60 s, Hintergrund 15 m: mit Stabilisator noch aus der Hand).`,
     fields: ['camera.motion'],
   },
   autofocus: {

@@ -59,6 +59,7 @@ import {
   movementBlurFractionOfWidth,
   relativeMovementBlur,
   relativeSpeedMs,
+  cameraHeightM,
   type MovementClass,
 } from './motion';
 import {
@@ -102,6 +103,12 @@ export interface DerivedElement {
   flashFreeze: { share: number; frozenBlurFractionOfWidth: number; ghostBlurFractionOfWidth: number } | null;
   /** A person driving sits in a car (drawn as one, the face in the open side window). */
   inCar: boolean;
+  /**
+   * Height of the camera above the ground (m), the same for every element: eye height standing, or
+   * seated when the photographer drives (level with a driver in the next car). Per element so the
+   * image layout of each layer works from the element alone.
+   */
+  cameraHeightM: number;
   /** Sideways smear from movement, relative to the circle of confusion (≤ 1 = sharp). */
   movementBlur: number;
   /** The same smear as a fraction of the image width (for rendering). */
@@ -259,6 +266,7 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
       heightFractionPerM: frameHeightFraction(f, 1, el.distanceM, sensor),
       relativeSpeedMs: speed,
       inCar: el.id !== 'background' && el.motion === 'drive',
+      cameraHeightM: cameraHeightM(settings.motion),
       flashFreeze: flash ? { share, frozenBlurFractionOfWidth: frozenFraction, ghostBlurFractionOfWidth: ambientFraction } : null,
       movementBlur: flashMovementBlur(share, frozenBlur, ambientBlur),
       movementBlurFractionOfWidth: flashMovementBlur(share, frozenFraction, ambientFraction),
