@@ -287,18 +287,19 @@ export const de = {
     none: 'nichts im Bild',
   },
 
-  // The flash bar (only while the flash is on): the flash's share of the subject's light.
+  // The flash bar (only while the flash is on): the power TTL fires the flash at, as on a speedlight.
+  // The verdict below says whether the ambient light leaves a ghost of a moving subject.
   flashBar: {
     title: 'Blitz',
-    value: '{share} Blitzlicht · {burst}',
-    clean: 'kein Geisterbild',
+    // Power on the ticks' scale (1/1 … 1/128), then how long the burst lasts.
+    value: '{power}\n{burst}',
+    // Infobox: "mit voller Leistung".
+    powerFullDative: 'voller',
+    clean: 'friert ein',
     faintGhost: 'leichtes Geisterbild',
     ghost: 'Geisterbild',
-    ambient: 'Umgebungslicht überwiegt',
-    outOfReach: 'außer Reichweite',
-    none: 'nichts im Fokus',
-    // Infobox: "jetzt mit {power} Leistung" at (practically) full power.
-    powerFull: 'voller',
+    ambient: 'wirkt kaum',
+    outOfReach: 'zu weit weg',
   },
 
   resolution: {
@@ -533,7 +534,7 @@ export const de = {
     motion: 'Bewegung',
     shutterTripod: 'Belichtungszeit',
     movement: 'Bewegungsunschärfe',
-    flashShare: 'Blitzanteil',
+    flashShare: 'Blitzleistung',
     exposure: 'Belichtung',
     noise: 'Rauschen',
     resolution: 'Effektive Auflösung',
@@ -573,7 +574,7 @@ export const de = {
     motion:
       'Wie sich die Person bewegt (quer durchs Bild). Während der Belichtung legt sie ein Stück Weg zurück und verwischt – je schneller, je näher und je länger die Brennweite, desto stärker. Auch wer still steht, schwankt und atmet ein wenig. Gegen Bewegung hilft nur eine kürzere Zeit, weder Stabilisator noch Stativ. Bewegst du dich mit, zählt nur der Unterschied: Gehst du neben jemandem her, bleibt er scharf.',
     flashShare:
-      'Wie viel vom Licht auf {subject} vom Blitz kommt: gerade {share}. Der Blitz leuchtet nur ganz kurz – jetzt mit {power} Leistung {burst} lang – und friert ein, was er beleuchtet. Das übrige Umgebungslicht wirkt die ganze Belichtungszeit lang und legt ein verwischtes Geisterbild über das eingefrorene. Bis 5 % Umgebungslicht (Marke bei 95 %) sieht man es nicht, ab 25 % (Marke bei 75 %) zählt es voll.\n\nMehr ISO, eine offenere Blende oder eine längere Zeit machen das Umgebungslicht heller. Die Kamera drosselt dann den Blitz, damit das Bild nicht zu hell wird: Sein Anteil sinkt, das Geisterbild wächst – deshalb wird ein bewegtes Motiv mit mehr ISO unschärfer. Weniger ISO, eine kürzere Zeit (bis 1/250 s) oder eine größere Blendenzahl helfen; dafür leuchtet der Blitz stärker und etwas länger. Je weiter weg das Motiv, desto weniger Blitzlicht kommt an.',
+      'Wie stark die Kamera den Blitz zündet: gerade mit {power} Leistung, {burst} lang. Die Marken: volle Leistung (1/1), 1/8 und die kleinste (1/128).\n\nDie Kamera misst beim Blitzen mit (TTL) und dosiert den Blitz so, dass {subject} richtig belichtet wird. Ist schon viel Umgebungslicht da – mehr ISO, eine offenere Blende, eine längere Zeit –, blitzt sie schwächer. Steht das Motiv weiter weg, blitzt sie stärker, bis zur vollen Leistung; reicht auch die nicht, wird es zu dunkel ({outOfReach}). Je schwächer der Blitz, desto kürzer leuchtet er.\n\nDer kurze Blitz friert ein, was er beleuchtet. Das Umgebungslicht wirkt dagegen die ganze Belichtungszeit lang und legt über ein bewegtes Motiv ein verwischtes Geisterbild. Gerade kommen {share} des Lichts auf {subject} vom Blitz: ab 95 % sieht man kein Geisterbild, unter 75 % ein deutliches, unter 25 % {ambient}. Darum wird ein bewegtes Motiv mit mehr ISO unschärfer, obwohl die Belichtung stimmt. Weniger ISO, eine kürzere Zeit (bis 1/250 s) oder eine größere Blendenzahl helfen.',
     movement:
       'Wie stark das Motiv im Fokus ({subject}) während der Belichtung verwischt, weil es sich gegenüber dir bewegt. Über der Linie gilt es nicht mehr als scharf. Dagegen hilft eine kürzere Zeit, mehr Abstand, eine kürzere Brennweite, der Blitz – oder du bewegst dich mit. Das Verwackeln deiner Hand zeigt dagegen der Bereich unter der Belichtungszeit.',
     iso: 'Verstärkung des Signals. Höhere ISO = heller, aber mehr Rauschen. Der Name stammt vom Film, wo er die Empfindlichkeit angibt – früher hieß der Wert dort ASA.',

@@ -51,7 +51,9 @@ export function mountInfobox(root: HTMLDetailsElement, store: Store): void {
       floor: signedStops(d.dynamicRange.floorStops),
       pupil: `${formatNumber(entrancePupilMm(d.settings.focalLengthMm, d.maxAperture), 0)} mm`,
       share: flashFreeze ? percent(flashFreeze.share) : '–',
-      power: d.flash ? (flashPowerFraction(d.flash.powerReductionStops) ?? t.flashBar.powerFull) : '–',
+      power: d.flash ? (flashPowerFraction(d.flash.powerReductionStops) ?? t.flashBar.powerFullDative) : '–',
+      outOfReach: t.flashBar.outOfReach,
+      ambient: t.flashBar.ambient,
       burst: d.flash ? formatBurst(d.flash.durationS) : '–',
       sharpMp: formatMp(d.outputSize.results.find((x) => x.id === 'a4' && x.view === 'normal')!.sharpMp),
     });

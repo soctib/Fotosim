@@ -1147,6 +1147,13 @@ header {
 .bar-movement[data-cls='slight'] .bar-class,
 .bar-movement[data-cls='visible'] .bar-class { color: var(--warn); }
 .bar-movement[data-cls='strong'] .bar-class { color: var(--bad); }
+/* Room for the 1/1 … 1/128 labels. */
+.bar-flash .bar-track {
+  margin-right: 30px;
+}
+.bar-flash .bar-value {
+  white-space: pre-line;
+}
 /* `all: unset` above would show a hidden bar. */
 .bar[hidden] { display: none; }
 .bar-flash .bar-fill { background: var(--sharp); }

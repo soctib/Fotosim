@@ -1,12 +1,12 @@
-// Vertical exposure, noise and movement bars, plus the flash share while the flash is on. Pure output of derive().
+// Vertical exposure, noise and movement bars, plus the flash power while the flash is on. Pure output of derive().
 
 import { de as t, fill } from '../../data/texts.de';
 import type { Derived } from '../../model/derive';
 import { EXPOSURE_SLIGHT, EXPOSURE_STRONG } from '../../model/exposure';
-import { GHOST_FULL, GHOST_INVISIBLE } from '../../model/flash';
+import { FLASH_MIN_POWER_STOPS } from '../../model/flash';
 import { setInfo } from '../../state/actions';
 import type { Store } from '../../state/store';
-import { formatBurst, formatNumber, percent, roundIso } from '../distance';
+import { flashPowerFraction, formatBurst, formatNumber, roundIso } from '../distance';
 
 /** The exposure bar spans ±3 stops; beyond that the marker sticks to the end. */
 const EXPOSURE_RANGE = 3;
@@ -17,6 +17,10 @@ const MOVEMENT_MAX = 16;
 const movementPct = (x: number) =>
   Math.min(100, Math.max(0, (Math.log(x / MOVEMENT_MIN) / Math.log(MOVEMENT_MAX / MOVEMENT_MIN)) * 100));
 
+
+/** Flash bar: full power at the top, the minimum (1/128) at the bottom, in stops like a speedlight. */
+const flashPct = (reductionStops: number) => (1 - reductionStops / FLASH_MIN_POWER_STOPS) * 100;
+const FLASH_TICKS = [0, 3, FLASH_MIN_POWER_STOPS];
 
 const signed = (x: number, digits = 1) => {
   const r = Number(x.toFixed(digits));
@@ -51,9 +55,9 @@ export function mountBars(root: HTMLElement, store: Store): void {
     </button>
     <button type="button" class="bar bar-flash" data-info="flashShare" hidden>
       <span class="bar-title">${t.flashBar.title}</span>
-      <span class="bar-track"><span class="bar-fill"></span>${[GHOST_FULL, GHOST_INVISIBLE]
-        .map((ambient) => `<span class="bar-limit" style="--pos:${(1 - ambient) * 100}%"></span>`)
-        .join('')}</span>
+      <span class="bar-track"><span class="bar-fill"></span>${FLASH_TICKS.map(
+        (r) => `<span class="bar-tick" style="--pos:${flashPct(r)}%"><span>1/${2 ** r}</span></span>`,
+      ).join('')}</span>
       <span class="bar-value"></span>
       <span class="bar-class"></span>
     </button>`;
@@ -95,15 +99,19 @@ export function mountBars(root: HTMLElement, store: Store): void {
       ? fill(t.movement.value, { name: t.elements[subj.id], speed: formatNumber(kmh, kmh < 1 ? 1 : 0) })
       : t.movement.none;
 
-    // Flash: the subject's share of flash light; the ghost marks at 75 % and 95 %.
+    // Flash: the power TTL chose; the verdict (ghost of a moving subject) comes from its share of the light.
     flash.hidden = !d.flash;
-    const ff = d.flash && d.subject ? d.elements.find((e) => e.id === d.subject!.id)?.flashFreeze : null;
-    flash.dataset.cls = ff?.cls ?? 'clean';
-    flash.classList.toggle('empty', !ff);
-    flash.querySelector<HTMLElement>('.bar-fill')!.style.setProperty('--fill', ff ? `${Math.max(2, ff.share * 100)}%` : '0%');
-    flash.querySelector('.bar-class')!.textContent = ff ? t.flashBar[ff.cls] : '';
-    flash.querySelector('.bar-value')!.textContent =
-      ff && d.flash ? fill(t.flashBar.value, { share: percent(ff.share), burst: formatBurst(d.flash.durationS) }) : t.flashBar.none;
+    if (d.flash) {
+      const r = d.flash.powerReductionStops;
+      const ff = d.subject ? d.elements.find((e) => e.id === d.subject!.id)?.flashFreeze : null;
+      flash.dataset.cls = ff?.cls ?? 'clean';
+      flash.querySelector<HTMLElement>('.bar-fill')!.style.setProperty('--fill', `${Math.max(2, flashPct(r))}%`);
+      flash.querySelector('.bar-class')!.textContent = ff ? t.flashBar[ff.cls] : '';
+      flash.querySelector('.bar-value')!.textContent = fill(t.flashBar.value, {
+        power: flashPowerFraction(r) ?? '1/1',
+        burst: formatBurst(d.flash.durationS),
+      });
+    }
 
     // The file's pixel count as the mark the effective value can't pass.
   });

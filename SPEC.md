@@ -39,12 +39,12 @@ Light situation and a **"Gegenlicht"** (backlight) toggle, plus one compact row 
 - **Movement**: smear of the subject in focus (tracked target, else the visible element nearest the focus distance),
   log scale ¼×–16× the sharpness limit with a line at 1×; sharp ≤ 1, slight ≤ 2, visible ≤ 4, else strong.
   Shows the relative speed in km/h. Hand shake is not included – the shutter slider's ranges show that.
-- **Flash** (only while the flash fires; part of `bars` for the embed config): the subject's share of flash light
-  (`flashFreeze.share`), 0–100 %, marks at 75 % and 95 % (ambient 25 % / 5 %: ghost full / invisible). Verdict
-  `flashFreeze.cls`: kein Geisterbild (≥ 95 %), leichtes Geisterbild, Geisterbild, Umgebungslicht überwiegt
-  (< 25 % flash, TTL throttled), außer Reichweite (< 25 % at full power). Value line "93 % Blitzlicht · 1/2550 s";
-  the infobox adds the TTL power. It explains why more ISO / aperture / time blurs a moving subject with flash:
-  brighter ambient → TTL throttles the flash → its share drops, the ghost grows.
+- **Flash** (only while the flash fires; part of `bars` for the embed config): the power TTL fires at, like a
+  speedlight's display – log scale from 1/1 (top) to 1/128 (bottom), ticks 1/1, 1/8, 1/128; value "1/12" and the burst
+  "1/12000 s". Verdict from the subject's flash share (`flashFreeze.cls`): friert ein (≥ 95 %), leichtes Geisterbild,
+  Geisterbild (< 75 %), wirkt kaum (< 25 %, TTL throttled), zu weit weg (< 25 % at full power). The infobox gives the
+  share and explains why more ISO / aperture / time blurs a moving subject with flash: brighter ambient → TTL
+  throttles the flash → its share drops, the ghost grows.
 
 ### 3b. "Wofür reicht das Foto?" box (under the camera image, foldable, hidden in simplified mode)
 - Headline: effective resolution of the subject in focus ("21 MP effektive Auflösung"), as a share of the
