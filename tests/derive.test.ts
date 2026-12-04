@@ -27,6 +27,21 @@ describe('derive().blurAt', () => {
 });
 
 describe('derive() layout and gear', () => {
+  it('photoBlur adds shake and the system blur to defocus and movement', () => {
+    const scene = { ...initialState.scene, lightPresetId: 'sun' as const };
+    const base = { ...initialState.camera, sensorId: 'fullFrame' as const, lensId: 'theoretical' as const, focalLengthMm: 161, mode: 'M' as const, afTarget: 'person1' as const };
+    const p1 = (cam: Partial<typeof base>) => derive({ ...base, ...cam }, scene).elements.find((e) => e.id === 'person1')!;
+    // Tripod, f/5.6, 1/1000 s: in focus and crisp.
+    const ideal = p1({ aperture: 5.6, shutterS: 1 / 1000, motion: 'frozen' });
+    expect(ideal.relativeBlur).toBeLessThan(0.05);
+    expect(ideal.photoBlur).toBeLessThan(0.5);
+    expect(ideal.photoBlur).toBeGreaterThan(Math.hypot(ideal.relativeBlur, ideal.movementBlur));
+    // Handheld at 1/100 s without stabiliser, f/22: in focus, but shake, diffraction and sway add up beyond the limit.
+    const soft = p1({ aperture: 22, shutterS: 1 / 100, motion: 'still', stabilized: false });
+    expect(Math.hypot(soft.relativeBlur, soft.movementBlur)).toBeLessThan(1);
+    expect(soft.photoBlur).toBeGreaterThan(1);
+  });
+
   it('the camera sits at eye height, lower when the photographer drives', () => {
     const height = (motion: 'still' | 'drive') =>
       derive({ ...initialState.camera, motion }, initialState.scene).elements.map((e) => e.cameraHeightM);

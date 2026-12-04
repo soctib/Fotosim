@@ -2,15 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { DerivedElement } from '../src/model/derive';
 import { createSmiles, eyesSharp, SMILE_EASE_MS, SMILE_VARIANTS } from '../src/ui/sim/smile';
 
-const el = (relativeBlur: number, movementBlur = 0, visible = true) =>
-  ({ id: 'person1', visible, relativeBlur, movementBlur }) as DerivedElement;
+const el = (photoBlur: number, visible = true) => ({ id: 'person1', visible, photoBlur }) as DerivedElement;
 
 describe('eyesSharp', () => {
-  it('means inside the depth of field, movement included', () => {
+  it('means sharp in the photo as a whole (photoBlur), and visible', () => {
     expect(eyesSharp(el(0.9))).toBe(true);
     expect(eyesSharp(el(1.1))).toBe(false);
-    expect(eyesSharp(el(0.8, 0.8))).toBe(false); // each alone sharp, together not
-    expect(eyesSharp(el(0, 0, false))).toBe(false);
+    expect(eyesSharp(el(0, false))).toBe(false);
   });
 });
 

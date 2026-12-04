@@ -94,8 +94,10 @@ frame follows), without legs, the torso narrowed (it faces the road, seen side-o
 wheel (about 9 o'clock, elbow from the arm lengths; the wheel's top leans forward), the near (right) arm a shade
 lighter, hanging down behind the door; the driver looks at the camera out of the open side window; the door hides the rest.
 The car body draws in the face/body group, the dark interior behind the head in the ears group. Same ids, same physics.
-**Smile** (`ui/sim/smile.ts`): a person whose eyes are sharp – defocus and movement blur combined within the circle
-of confusion, `hypot(relativeBlur, movementBlur) ≤ 1` – smiles; otherwise a flat neutral mouth. Each time someone
+**Smile** (`ui/sim/smile.ts`): a person who comes out sharp in the photo – `DerivedElement.photoBlur ≤ 1`, i.e.
+defocus, movement, shake and the whole-frame system blur (diffraction, lens, pixels, noise filter, film, scan)
+combined as root sum of squares within the circle of confusion – smiles (PublicDerived `sharp` stays defocus and
+movement only); otherwise a flat neutral mouth. Each time someone
 comes into focus one of three smiles is picked at random: a gentle upturned line, a wider curve, the curve with
 closed happy eyes. It fades in and out over 200 ms (instant with
 `prefers-reduced-motion`), so dragging the focus across a face doesn't flicker; focus returning mid-fade keeps the
@@ -125,7 +127,7 @@ crushed backdrop gets extra grain (the grain tile, screen-blended, above the sky
 caption names layers beyond the range ("Himmel und Hintergrund ausgebrannt", "Himmel abgesoffen"; indoors "Wand").
 Measured in WebKit while dragging the focus slider: no difference in rAF intervals with and without clipping.
 Noise overlay: a grey grain tile made once on a canvas, tiled crisp with an overlay blend (opacity from `noise.amount`) – an SVG `feTurbulence` filter would recompute every pixel on each repaint. The image redraws at most once per animation frame. Sizes and positions from a real perspective projection (`heightFractionPerM`).
-Directional blur for camera shake when `shake.blurFactor > 1`; each layer also smears sideways by its own movement blur.
+Directional blur for camera shake as long as the model counts it (`shake.blurUm`, on the cropped frame); each layer also smears sideways by its own movement blur.
 A whole-frame Gaussian from `resolution.systemBlurUm` (pixels, diffraction, lens, noise filter, film, scan) – below a
 display pixel at normal size, visible only when zoomed in. **Digital zoom**: the layers draw the uncropped photo and
 one SVG transform enlarges it z× around the subject in focus (clamped to stay inside the frame); once a file pixel
@@ -135,10 +137,10 @@ the filtered image, at the size of a file pixel once those exceed a display pixe
 **Loupe** ("Lupe", checkbox in the caption row, persisted as `ui.loupe`, both modes): at normal size the circle of
 confusion is under a display pixel, so "just sharp", "slightly soft" and fine grain look the same. The loupe draws
 every blur (defocus per layer and part, movement, shake, the whole-frame system blur), the pixels and the grain as if
-the photo were shown m× larger, without cropping (`model/loupe.ts`): m makes the circle of confusion 3 display pixels
+the photo were shown m× larger, without cropping (`model/loupe.ts`): m makes the circle of confusion 1.5 display pixels (just sharp looks just crisp, twice that clearly soft)
 wide (1–12×, from the image width; independent of digital zoom, which still multiplies on top). Small blurs grow the
-full m, strong ones at most 6 px more (`loupeSigma`), so an already blurred background stays recognisable. Shake shows
-below the handheld limit too. The grain grows m/2×, smoothly scaled (soft clumps, not squares that read as pixels).
+full m, strong ones at most 6 px more (`loupeSigma`), so an already blurred background stays recognisable. Shake is
+drawn at its model size at any shutter time. The grain grows m/2×, smoothly scaled (soft clumps, not squares that read as pixels).
 Exposure is untouched. The caption says "Lupe 6×"; toggling it shows its infobox text.
 Whole-frame blurs below 0.5 px sigma are skipped: WebKit draws every CSS blur from 0.1 to 1.5 px alike (≈ 1 px).
 
@@ -308,7 +310,7 @@ All formulas use mm for focal length/sensor, m for distances, s for shutter.
   along the diagonal – the graph's "sharp" standard. Factors: pixel pitch × 1.1 (Bayer; phones: their saved,
   binned pixel count); diffraction 0.45 · 2.44 · λ · N; lens per class (residual at the sweet spot + aberrations
   ∝ (wide open/N)², zooms +25 % at the ends, scaled to the format; phones per module); the subject's defocus disc
-  and movement smear; shake = shake factor · ¼ CoC; noise reduction above noise index 5 (phones 3) growing per
+  and movement smear; shake = shake factor · ½ CoC (the classic 1/f rule: about one CoC at 1/f, our limit is twice as fast); noise reduction above noise index 5 (phones 3) growing per
   stop; film ≈ 65 lp/mm at ISO 400, ∝ ISO^−¼; the scan's pitch and optics as one "scan" factor. Calibration
   targets are the tests (24 MP + prime at f/5.6 ≈ 14 MP, f/22 ≈ 4; diffraction takes over at f/11 on 24 MP and f/8
   on 45 MP; 35 mm ISO 400: lab scan ≈ 4 MP, film scanner ≈ 7).

@@ -279,9 +279,11 @@ export function mountSim(root: HTMLElement, store: Store): void {
     noise.style.opacity = Math.min(0.9, d.noise.amount ** 2 * 1.2).toFixed(3);
     const pixelPx = (W * m) / d.resolution.pixelsAcross;
 
-    // Directional blur once the shutter is slower than the handheld limit (under the loupe also below it).
-    const k = d.shake.blurFactor;
-    const sigma = k > 1 || (m > 1 && Number.isFinite(k)) ? Math.min(30, L((k * W) / 1000)) : 0;
+    // Shake: a sideways smear as long as the model counts it (half the circle of confusion at the
+    // handheld limit), on the cropped frame like the system blur below.
+    const sigma = Number.isFinite(d.shake.blurUm)
+      ? Math.min(30, L((d.shake.blurUm / 1000 / d.sensor.widthMm) * z * W * SIGMA_PER_DISC))
+      : 0;
     shake.setAttribute('stdDeviation', `${sigma.toFixed(2)} 0`);
     // What blurs the whole frame alike – pixels, diffraction, lens, noise filter, film, scan. At
     // normal size it stays below a display pixel; digital zoom makes it show.

@@ -254,7 +254,7 @@ Gesperrte Regler zeigen ${q(t.controls.autoSetHint)}. Welche Werte die Kamera ge
   {
     title: 'Ergebnisse lesen',
     text: `- **Grüner Bereich im Diagramm** = Schärfentiefe. Personen darin sind scharf.
-- **Lächeln**: Eine Person, deren Augen scharf sind (Fokus und Bewegung zusammen innerhalb der Schärfegrenze), lächelt im Kamerabild (und im Profilkopf des Diagramms); sonst schaut sie neutral. Ein schneller Hinweis, ob die Schärfe sitzt.
+- **Lächeln**: Eine Person, die im Foto scharf herauskommt, lächelt im Kamerabild (und im Profilkopf des Diagramms); sonst schaut sie neutral. Dafür zählt alles zusammen: Fokus, Bewegung, Verwacklung und was das ganze Bild weicher macht (Beugung, Objektiv, Pixel) – innerhalb der Schärfegrenze. Ein schneller Hinweis, ob das Foto sitzt.
 - **Bildunterschrift**: Zeit · Blende · ISO, dazu ${q(t.shake.needsTripod)} / ${q(t.shake.needsIS)}, ausgebrannte oder abgesoffene Flächen, Digitalzoom, Lupe.
 - **Bereiche unter der Belichtungszeit**: steht der Regler im roten Bereich ${q(t.shake.zoneTripod)}, verwackelt das Bild aus der Hand; orange ${q(t.shake.zoneIS)} nur mit Stabilisator; grün ${q(t.shake.zoneHand)} geht.
 - **${t.infoTitles.loupe}**: In normaler Größe ist die Schärfegrenze kleiner als ein Bildschirmpixel, „knapp scharf“ und „leicht unscharf“ sehen gleich aus. Die Lupe zeigt Unschärfe, Verwacklung, Bewegung, Pixel und Korn vergrößert (Faktor in der Bildunterschrift, ${q('Lupe 6×')}), ohne den Ausschnitt zu ändern – als ginge man an einen riesigen Druck ganz nah heran. Die Belichtung ändert sich nicht.
@@ -266,7 +266,7 @@ Gesperrte Regler zeigen ${q(t.controls.autoSetHint)}. Welche Werte die Kamera ge
     title: 'Zustand und Bildschirm',
     text: `Die Antworten von Fotosim (\`state\`, \`derived\`) und was man dazu auf dem Bildschirm sieht. Einheiten: m, mm, s, Blendenstufen; Unschärfe in Vielfachen der Schärfegrenze (≤ 1 = scharf); \`null\` steht für unendlich.
 - \`state.camera\`: die gespeicherten Einstellungen; \`derived.effective\`: was die Kamera wirklich benutzt (Bildunterschrift), \`effective.auto\`: was sie selbst gewählt hat (gesperrte Regler).
-- \`derived.subject\`: das Motiv im Fokus, \`subject.sharp\` = es lächelt; \`derived.elements[]\`: dasselbe für jedes Element (\`focusBlur\` Fokus, \`movementBlur\` Bewegung).
+- \`derived.subject\`: das Motiv im Fokus, \`subject.sharp\` = im Fokus und nicht durch Bewegung verwischt (Verwacklung und Beugung zählen hier nicht, anders als beim Lächeln); \`derived.elements[]\`: dasselbe für jedes Element (\`focusBlur\` Fokus, \`movementBlur\` Bewegung).
 - \`derived.dof\` (\`nearM\`–\`farM\`): der grüne Bereich im Diagramm; \`hyperfocalM\`: bei diesem Fokus reicht er bis unendlich.
 - \`derived.exposure.cls\`: Balken ${q(t.exposure.title)}; \`noise.cls\`: Balken ${q(t.noise.title)}; \`subject.movementCls\`: Balken ${q(t.movement.title)}.
 - \`derived.shake.cls\`: safe = ${q(t.shake.zoneHand)}, needsIS = ${q(t.shake.zoneIS)}, needsTripod = ${q(t.shake.zoneTripod)} (Bereich unter der Belichtungszeit, Bildunterschrift).

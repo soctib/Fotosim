@@ -16,14 +16,17 @@ type PersonId = Exclude<ElementId, 'background'>;
 export type SmileVariant = 'gentle' | 'curve' | 'squint';
 export const SMILE_VARIANTS: SmileVariant[] = ['gentle', 'curve', 'squint'];
 
-/** Sharp enough to smile: the eyes' blur (defocus and movement combined) within the circle of confusion. */
+/**
+ * Sharp enough to smile: the person's blur in the photo as a whole (defocus, movement, shake and
+ * what softens the whole frame – `photoBlur`) within the circle of confusion. A smile means "this
+ * photo of me is sharp", not just "you focused on me".
+ */
 export const SMILE_MAX_BLUR = 1;
 /** Fade between neutral and smile. */
 export const SMILE_EASE_MS = 200;
 
-/** Whether a person's eyes are sharp: inside the depth of field and not smeared by movement. */
-export const eyesSharp = (el: DerivedElement) =>
-  el.visible && Math.hypot(el.relativeBlur, el.movementBlur) <= SMILE_MAX_BLUR;
+/** Whether a person comes out sharp: in focus, not smeared by movement or shake, not softened by the optics. */
+export const eyesSharp = (el: DerivedElement) => el.visible && el.photoBlur <= SMILE_MAX_BLUR;
 
 export interface Smile {
   variant: SmileVariant;

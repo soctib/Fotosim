@@ -122,20 +122,6 @@ describe('exposureSamples', () => {
   });
 });
 
-describe('cooldownLeftMs', () => {
-  it('blocks spontaneous waves for 15 minutes after the last one', () => {
-    expect(WAVE_COOLDOWN_MS).toBe(15 * 60_000);
-    expect(cooldownLeftMs(null, 1e12)).toBe(0);
-    expect(cooldownLeftMs(1e12, 1e12 + 60_000)).toBe(WAVE_COOLDOWN_MS - 60_000);
-    expect(cooldownLeftMs(1e12, 1e12 + WAVE_COOLDOWN_MS)).toBe(0);
-    expect(cooldownLeftMs(1e12, 1e12 + 1000, 0)).toBe(0);
-  });
-
-  it('ignores a last wave in the future (clock set back)', () => {
-    expect(cooldownLeftMs(1e12 + 5000, 1e12)).toBe(0);
-  });
-});
-
 describe('idleDelayMs', () => {
   it('rolls between 4 s and 45 s', () => {
     expect(idleDelayMs(0)).toBe(WAVE_IDLE_MIN_MS);
@@ -150,5 +136,19 @@ describe('idleDelayMs', () => {
     expect(idleMaxMsFrom('?waveMaxS=1')).toBe(WAVE_IDLE_MIN_MS);
     expect(idleMaxMsFrom('?waveMaxS=abc')).toBe(WAVE_IDLE_MAX_MS);
     expect(idleDelayMs(0.5, 20_000)).toBe(12_000);
+  });
+});
+
+describe('cooldownLeftMs', () => {
+  it('blocks spontaneous waves for 15 minutes after the last one', () => {
+    expect(WAVE_COOLDOWN_MS).toBe(15 * 60_000);
+    expect(cooldownLeftMs(null, 1e12)).toBe(0);
+    expect(cooldownLeftMs(1e12, 1e12 + 60_000)).toBe(WAVE_COOLDOWN_MS - 60_000);
+    expect(cooldownLeftMs(1e12, 1e12 + WAVE_COOLDOWN_MS)).toBe(0);
+    expect(cooldownLeftMs(1e12, 1e12 + 1000, 0)).toBe(0);
+  });
+
+  it('ignores a last wave in the future (clock set back)', () => {
+    expect(cooldownLeftMs(1e12 + 5000, 1e12)).toBe(0);
   });
 });

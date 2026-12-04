@@ -59,10 +59,11 @@ export const DIFFRACTION_SHARE = 0.45;
 export const ZOOM_END_PENALTY = 0.25;
 
 /**
- * Shake smear on the sensor at the handheld limit, as a share of the circle of confusion. The limit
- * (1/(2·f·crop)) keeps the smear well under the CoC; on high-resolution sensors it still shows.
+ * Shake smear on the sensor at the handheld limit, as a share of the circle of confusion. The
+ * classic rule: at 1/(f·crop) the smear is about the circle of confusion; our limit 1/(2·f·crop) is
+ * twice as fast, so half of it. The camera image draws the same smear (`Derived.shake.blurUm`).
  */
-export const SHAKE_SHARE_AT_LIMIT = 0.25;
+export const SHAKE_SHARE_AT_LIMIT = 0.5;
 
 /**
  * Noise reduction smears fine detail once the noise index passes `startStops`; per stop beyond it

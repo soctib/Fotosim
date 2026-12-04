@@ -6,8 +6,11 @@
  * Exposure is not affected.
  */
 
-/** Circle of confusion on screen with the loupe on, in display pixels: a blur at the limit just shows. */
-export const LOUPE_COC_PX = 3;
+/**
+ * Circle of confusion on screen with the loupe on, in display pixels: a blur at the limit – which
+ * still counts as sharp – looks just crisp, twice that clearly soft.
+ */
+export const LOUPE_COC_PX = 1.5;
 /** Upper bound, so tiny previews don't turn every blur into mush. */
 export const MAX_LOUPE = 12;
 

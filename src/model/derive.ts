@@ -121,6 +121,13 @@ export interface DerivedElement {
   cameraHeightM: number;
   /** Sideways smear from movement, relative to the circle of confusion (≤ 1 = sharp). */
   movementBlur: number;
+  /**
+   * How soft this element is in the photo as a whole, relative to the circle of confusion (≤ 1 =
+   * sharp): its defocus and movement plus what blurs the whole frame alike – shake, diffraction,
+   * lens, pixels, noise filter, film, scan – combined as root sum of squares. Set after the
+   * resolution is known; persons smile on it.
+   */
+  photoBlur: number;
   /** The same smear as a fraction of the image width (for rendering). */
   movementBlurFractionOfWidth: number;
 }
@@ -181,7 +188,8 @@ export interface Derived {
   /** `durationS`: how long the burst lasts (it freezes movement in the flash's share of the light). */
   flash: { zone: FlashZone; powerReductionStops: number; durationS: number } | null;
   /** Handheld limits for the photographer's movement (Infinity on a tripod). */
-  shake: { limitS: number; limitIsS: number; cls: ShakeClass; blurFactor: number };
+  /** `blurFactor`: shutter time ÷ handheld limit; `blurUm`: the smear on the sensor (cropped frame), µm. */
+  shake: { limitS: number; limitIsS: number; cls: ShakeClass; blurFactor: number; blurUm: number };
   /** Visible persons smeared visibly by movement (movementBlur > 1), nearest first. */
   movementBlurred: ElementId[];
   /** The element in focus (tracked, or nearest to the focus distance) and its movement smear; null if nothing is visible. */
@@ -289,6 +297,7 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
         : null,
       movementBlur: flashMovementBlur(share, frozenBlur, ambientBlur),
       movementBlurFractionOfWidth: flashMovementBlur(share, frozenFraction, ambientFraction),
+      photoBlur: 0, // set once the resolution is known (below)
     };
   });
 
@@ -319,6 +328,9 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
   // Noise reduction runs on the whole frame, before any crop.
   const uncroppedNoiseIdx = noiseIdx - 2 * Math.log2(zoom);
   const resolution = subjectResolution(settings, optical, zoom, uncroppedNoiseIdx, cocMm, shakeFactor, focused);
+  // Shake and the system blur are the same for every element.
+  const frameBlur = Math.hypot(shakeBlurUm(shakeFactor, cocMm), resolution.systemBlurUm) / (cocMm * 1000);
+  for (const el of elements) el.photoBlur = Math.hypot(el.relativeBlur, el.movementBlur, frameBlur);
 
   return {
     settings,
@@ -361,6 +373,7 @@ export function derive(rawInput: CameraSettings, rawScene: Scene): Derived {
       limitIsS: motionHandheldLimitS(handheldLimitWithIsS(f, crop), settings.motion),
       cls: classifyShake(t, f, crop, settings.stabilized, settings.motion),
       blurFactor: shakeFactor,
+      blurUm: shakeBlurUm(shakeFactor, cocMm),
     },
     movementBlurred: elements
       .filter((e) => e.id !== 'background' && e.visible && e.movementBlur > 1)
