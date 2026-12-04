@@ -135,6 +135,7 @@ export const de = {
     nearLimitHint: 'näher stellt dieses Objektiv nicht scharf: {min}',
     /** The embedding page (e.g. a lesson) fixed the mode. */
     modeLocked: 'Der Modus ist in dieser Aufgabe fest eingestellt.',
+    positionsLocked: 'Die Abstände sind in dieser Aufgabe fest eingestellt.',
   },
 
   /** The camera seen from above (ui/camera), the second view of the controls. */
@@ -439,6 +440,10 @@ export const de = {
     hintAutofocus: 'Personen ziehen – der Fokus folgt',
     hintLinear: 'Antippen stellt scharf · Ziehen verschiebt · Mausrad oder zwei Finger zoomen',
     hintLinearAutofocus: 'Personen ziehen – der Fokus folgt · Mausrad oder zwei Finger zoomen',
+    // The embedding page locked the distances (lock "positions").
+    hintLogLocked: 'Fokuslinie ziehen · Antippen stellt scharf',
+    hintAutofocusLocked: 'Die Abstände sind fest eingestellt – der Fokus folgt',
+    hintLinearAutofocusLocked: 'Die Abstände sind fest eingestellt · Mausrad oder zwei Finger zoomen',
   },
 
   sim: {

@@ -278,6 +278,7 @@ Gesperrte Regler zeigen ${q(t.controls.autoSetHint)}. Welche Werte die Kamera ge
 - Im vereinfachten Modus sind nur Blende, Belichtungszeit, Brennweite, Fokus-Entfernung, Lichtsituation, die Entfernungen der Elemente und alle \`ui\`-Felder erlaubt – sonst Fehler ${q('simple')}. \`ui: { simple: false }\` im selben Patch schaltet vorher auf alle Einstellungen.
 - Für Aufgaben mit einzelnen Reglern \`ui.controlView = "sliders"\` setzen.
 - Die einbettende Seite kann den Modus für den Nutzer sperren (\`fotosim:config\` mit \`lock: ["mode"]\`); \`set\` ändert ihn weiterhin.
+- Ebenso die Abstände von Personen und Hintergrund (\`lock: ["positions"]\`): Im Diagramm lassen sie sich nicht mehr verschieben (Antippen stellt weiter scharf), die Entfernungsfelder sind gesperrt; \`set\` ändert sie weiterhin.
 - Mit \`fotosim:wave\` (optional \`person\`) winkt eine Person sofort in die Kamera, etwa 3 s lang und lächelnd; bei langer Belichtungszeit verwischt der Arm zum Fächer. Ohne \`person\` die größte im Bild. Wer ausgeblendet ist oder Auto fährt, winkt nicht (Fehler ${q('wave')}). Von selbst winkt eine Person, wenn eine Weile niemand etwas tut, ab etwa 100 mm (KB) Brennweite und wenn sie groß genug und scharf im Bild ist.
 - Was die Kamera im aktuellen Modus selbst wählt, lässt sich zwar speichern, wirkt aber erst in einem Modus, der es dir überlässt.`,
   },

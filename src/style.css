@@ -512,6 +512,10 @@ header {
 .graph [data-drag='offscreen'] {
   cursor: grab;
 }
+/* Distances locked by the embedding page: figures can only be tapped. */
+.graph svg.positions-locked [data-drag='element'] {
+  cursor: pointer;
+}
 .graph .hit {
   fill: transparent;
 }

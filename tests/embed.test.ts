@@ -377,6 +377,9 @@ describe('mountEmbed config', () => {
     expect(isLocked('mode')).toBe(false);
 
     const { autoWaveOn } = await import('../src/ui/sim/waveRequest');
+    post({ type: 'fotosim:config', lock: ['positions'] });
+    expect(isLocked('positions')).toBe(true);
+    expect(isLocked('mode')).toBe(false);
     post({ type: 'fotosim:config', autoWave: false });
     expect(last()).toMatchObject({ type: 'fotosim:ack', config: { autoWave: false } });
     expect(autoWaveOn()).toBe(false);

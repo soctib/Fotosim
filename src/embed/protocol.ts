@@ -415,8 +415,9 @@ export interface ShowConfig {
  *   ring onto or off "A" (that's how those bodies change mode). Hide `allSettings` too: switching to
  *   simplified mode sets Av.
  */
-export type LockId = 'mode';
-export const LOCK_IDS: readonly LockId[] = ['mode'];
+/** mode: the exposure mode. positions: the distances of persons and background (graph dragging, scene panel). */
+export type LockId = 'mode' | 'positions';
+export const LOCK_IDS: readonly LockId[] = ['mode', 'positions'];
 
 // ---------------------------------------------------------------------------------------------
 // Messages

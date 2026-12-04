@@ -202,7 +202,7 @@ export function configSchema(): JsonSchema {
         type: 'array',
         items: { enum: [...LOCK_IDS] },
         description:
-          'Gesperrte Funktionen: sichtbar, aber der Lernende kann sie nicht ändern (fotosim:set kann es weiterhin). mode = Modus (Tasten, Moduswahlrad, bei Filmkameras „A“ an Zeitrad und Blendenring). Dazu allSettings ausblenden, denn der vereinfachte Modus stellt Av ein.',
+          'Gesperrte Funktionen: sichtbar, aber der Lernende kann sie nicht ändern (fotosim:set kann es weiterhin). mode = Modus (Tasten, Moduswahlrad, bei Filmkameras „A“ an Zeitrad und Blendenring). Dazu allSettings ausblenden, denn der vereinfachte Modus stellt Av ein. positions = Abstände von Personen und Hintergrund (im Diagramm nicht mehr verschiebbar, Entfernungsfelder gesperrt; Antippen stellt weiter scharf).',
       },
       autoWave: {
         type: 'boolean',

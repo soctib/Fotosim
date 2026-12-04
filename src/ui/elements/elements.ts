@@ -3,6 +3,7 @@
 
 import { LIGHT_PRESETS } from '../../data/lightPresets';
 import { de as t } from '../../data/texts.de';
+import { isLocked } from '../../embed/locks';
 import { MOTIONS } from '../../model/motion';
 import type { ElementId, Motion } from '../../model/types';
 import {
@@ -111,7 +112,10 @@ export function mountElements(root: HTMLElement, store: Store): void {
       const shown = d.elements.find((e) => e.id === el.id)!.distanceM;
       if (document.activeElement !== distance) distance.value = showMeters(shown);
       distance.min = showMeters(d.minDistanceM);
-      distance.disabled = !el.visible;
+      // The embedding page can fix the distances (lock "positions").
+      const fixed = isLocked('positions');
+      distance.disabled = !el.visible || fixed;
+      distance.title = fixed ? t.controls.positionsLocked : '';
       // Manual focusing is locked while focus tracking is on.
       focus.disabled = !el.visible || tracking;
     }

@@ -5,6 +5,7 @@ import { de as t, fill } from '../../data/texts.de';
 import type { Derived, DerivedElement } from '../../model/derive';
 import type { FlashZone } from '../../model/flash';
 import type { ElementId } from '../../model/types';
+import { isLocked } from '../../embed/locks';
 import { focusOn, setElementDistance, setFocus, setInfo, setLogScale, setShowDetails } from '../../state/actions';
 import type { Store } from '../../state/store';
 import { formatMeterRange, formatMeters, formatNumber } from '../distance';
@@ -98,9 +99,15 @@ export function mountGraph(root: HTMLElement, store: Store): void {
     detailsBox.checked = details();
     resetBtn.hidden = log;
     const afOn = store.derived().settings.afTarget !== null;
-    hint.textContent = log
-      ? afOn ? t.graph.hintAutofocus : t.graph.hintLog
-      : afOn ? t.graph.hintLinearAutofocus : t.graph.hintLinear;
+    const fixed = isLocked('positions');
+    svg.classList.toggle('positions-locked', fixed);
+    hint.textContent = fixed
+      ? log
+        ? afOn ? t.graph.hintAutofocusLocked : t.graph.hintLogLocked
+        : afOn ? t.graph.hintLinearAutofocusLocked : t.graph.hintLinear
+      : log
+        ? afOn ? t.graph.hintAutofocus : t.graph.hintLog
+        : afOn ? t.graph.hintLinearAutofocus : t.graph.hintLinear;
     svg.style.touchAction = log ? 'pan-y' : 'none';
     svg.setAttribute('viewBox', `0 0 ${layout.w} ${layout.h}`);
     svg.setAttribute('height', String(layout.h));
@@ -172,7 +179,8 @@ export function mountGraph(root: HTMLElement, store: Store): void {
     switch (gesture.kind) {
       case 'element':
         if (Math.abs(x - gesture.startX) > TAP_SLOP) gesture.moved = true;
-        if (gesture.moved) setElementDistance(store, gesture.id, s.toM(clampX(x)));
+        // Locked by the embedding page: the figure stays (a tap still focuses).
+        if (gesture.moved && !isLocked('positions')) setElementDistance(store, gesture.id, s.toM(clampX(x)));
         break;
       case 'focus':
         setFocus(store, s.toM(clampX(x)));
