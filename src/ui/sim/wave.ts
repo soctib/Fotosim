@@ -13,9 +13,16 @@ type PersonId = Exclude<ElementId, 'background'>;
 export const WAVE_MIN_FOCAL_MM = 100;
 /** The person has to fill at least this much of the frame height. */
 export const WAVE_MIN_FRAME_FRACTION = 0.15;
+/**
+ * …but not so much that the waving arm is cut off: the frame has to cover at least this much (m) at
+ * the person's distance – head and a raised hand around the eyes, which sit at mid-height or above.
+ */
+export const WAVE_MIN_FRAME_HEIGHT_M = 1;
 /** Stillness before a wave: a fresh uniform roll in this range (ms) whenever the timer restarts. */
 export const WAVE_IDLE_MIN_MS = 4_000;
 export const WAVE_IDLE_MAX_MS = 45_000;
+/** After a wave nobody waves on their own for this long (ms) – also across reloads. */
+export const WAVE_COOLDOWN_MS = 15 * 60_000;
 
 /** Joint angles of one arm (degrees from hanging straight down, outward positive): upper arm, forearm. */
 export interface ArmPose {
@@ -152,6 +159,7 @@ export function waveCandidate(d: Derived, motion: Record<PersonId, Motion>): Per
       e.visible &&
       (motion[e.id] === 'still' || motion[e.id] === 'frozen') &&
       e.frameHeightFraction >= WAVE_MIN_FRAME_FRACTION &&
+      1 / e.heightFractionPerM >= WAVE_MIN_FRAME_HEIGHT_M &&
       // Eyes inside the depth of field, like the smile – but swaying in a slow exposure doesn't stop
       // a wave: that is when the arm smears into a fan.
       e.relativeBlur <= SMILE_MAX_BLUR,
@@ -179,6 +187,15 @@ export function requestedWaver(d: Derived, person?: PersonId): PersonId | null {
  */
 export const idleDelayMs = (random: number, maxMs = WAVE_IDLE_MAX_MS) =>
   WAVE_IDLE_MIN_MS + random * Math.max(0, maxMs - WAVE_IDLE_MIN_MS);
+
+/**
+ * How long (ms) until the cooldown after the last wave (epoch ms, null = never) is over; 0 = now.
+ * A clock set back (last wave "in the future") doesn't block waving forever.
+ */
+export function cooldownLeftMs(lastWaveMs: number | null, nowMs: number, cooldownMs = WAVE_COOLDOWN_MS): number {
+  if (lastWaveMs === null || lastWaveMs > nowMs) return 0;
+  return Math.max(0, lastWaveMs + cooldownMs - nowMs);
+}
 
 /** The longest stillness from a URL query (`?waveMaxS=20`, seconds), or the default. */
 export function idleMaxMsFrom(search: string): number {

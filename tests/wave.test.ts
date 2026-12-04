@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { Derived, DerivedElement } from '../src/model/derive';
 import {
   CANCEL_MS,
+  cooldownLeftMs,
   exposureSamples,
   idleDelayMs,
   idleMaxMsFrom,
   poseAt,
   requestedWaver,
   WAVE_IDLE_MAX_MS,
+  WAVE_COOLDOWN_MS,
   WAVE_IDLE_MIN_MS,
   WAVE_MS,
   WAVE_VARIANTS,
@@ -17,7 +19,7 @@ import {
 } from '../src/ui/sim/wave';
 
 const person = (id: 'person1' | 'person2', frameHeightFraction: number, relativeBlur = 0.2, visible = true, inCar = false) =>
-  ({ id, visible, frameHeightFraction, relativeBlur, movementBlur: 0, inCar }) as DerivedElement;
+  ({ id, visible, frameHeightFraction, heightFractionPerM: frameHeightFraction / 1.75, relativeBlur, movementBlur: 0, inCar }) as DerivedElement;
 const scene = (equivalentFocalMm: number, ...persons: DerivedElement[]) =>
   ({ equivalentFocalMm, elements: [...persons, { id: 'background', visible: true, frameHeightFraction: NaN, relativeBlur: 3 }] }) as unknown as Derived;
 const still = { person1: 'still', person2: 'still' } as const;
@@ -26,6 +28,14 @@ describe('waveCandidate', () => {
   it('needs a longer lens', () => {
     expect(waveCandidate(scene(85, person('person1', 0.5)), still)).toBeNull();
     expect(waveCandidate(scene(100, person('person1', 0.5)), still)).toBe('person1');
+  });
+
+  it('not so close that the waving arm is out of the picture', () => {
+    // 1.75 m person: at fraction 1.75 the frame covers exactly 1 m.
+    expect(waveCandidate(scene(300, person('person1', 1.75)), still)).toBe('person1');
+    expect(waveCandidate(scene(300, person('person1', 1.8)), still)).toBeNull();
+    // 161 mm at 2 m: only the face fits.
+    expect(waveCandidate(scene(161, person('person1', 6.5)), still)).toBeNull();
   });
 
   it('needs a person big enough, visible, standing and roughly in focus', () => {
@@ -109,6 +119,20 @@ describe('exposureSamples', () => {
   it('keeps showing the trail until the exposure no longer covers the wave', () => {
     expect(waveVisible(w, WAVE_MS + 100, 500)).toBe(true);
     expect(waveVisible(w, WAVE_MS + 600, 500)).toBe(false);
+  });
+});
+
+describe('cooldownLeftMs', () => {
+  it('blocks spontaneous waves for 15 minutes after the last one', () => {
+    expect(WAVE_COOLDOWN_MS).toBe(15 * 60_000);
+    expect(cooldownLeftMs(null, 1e12)).toBe(0);
+    expect(cooldownLeftMs(1e12, 1e12 + 60_000)).toBe(WAVE_COOLDOWN_MS - 60_000);
+    expect(cooldownLeftMs(1e12, 1e12 + WAVE_COOLDOWN_MS)).toBe(0);
+    expect(cooldownLeftMs(1e12, 1e12 + 1000, 0)).toBe(0);
+  });
+
+  it('ignores a last wave in the future (clock set back)', () => {
+    expect(cooldownLeftMs(1e12 + 5000, 1e12)).toBe(0);
   });
 });
 

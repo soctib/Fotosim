@@ -7,7 +7,7 @@ import { applyLocks, invalidLock } from './locks';
 import { PROTOCOL_VERSION, type EmbedConfig, type FotosimMessage, type LockId, type ShowConfig, type StateSnapshot } from './protocol';
 import { publicDerived } from './publicDerived';
 import { applyShow, invalidShow } from './visibility';
-import { requestWave } from '../ui/sim/waveRequest';
+import { requestWave, setAutoWave } from '../ui/sim/waveRequest';
 
 /** Quiet time after the user's last change before `state` goes out (ms). */
 export const STATE_DEBOUNCE_MS = 300;
@@ -122,9 +122,11 @@ export function mountEmbed(o: EmbedOptions): void {
         replace(embedStartState());
         return reply({ type: 'fotosim:ack', v, ...snapshot() });
       case 'fotosim:config': {
-        for (const k of Object.keys(rest)) if (k !== 'show' && k !== 'lock') return reply({ type: 'fotosim:error', v, reason: 'field', field: k });
+        for (const k of Object.keys(rest)) if (k !== 'show' && k !== 'lock' && k !== 'autoWave') return reply({ type: 'fotosim:error', v, reason: 'field', field: k });
         const bad = invalidShow(rest.show) ?? invalidLock(rest.lock);
         if (bad) return reply({ type: 'fotosim:error', v, ...bad });
+        if (rest.autoWave !== undefined && typeof rest.autoWave !== 'boolean') return reply({ type: 'fotosim:error', v, reason: 'field', field: 'autoWave' });
+        setAutoWave(rest.autoWave !== false);
         applyShow(o.root, rest.show as ShowConfig | undefined);
         applyLocks(rest.lock as LockId[] | undefined);
         config = structuredClone(rest) as EmbedConfig;

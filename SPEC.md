@@ -103,9 +103,9 @@ smile. Every mouth is one curve (two corners, one control point), so they all mo
 The graph's profile heads show the same smile (no fade) once the head is ≥ 72 px wide. One smile state per page,
 shared by camera image and graph.
 **Wave** (easter egg, `ui/sim/wave.ts`, rendering only, no text or hint): with a longer lens (`equivalentFocalMm` ≥ 100)
-the biggest person who stands, is visible, fills ≥ 0.15 of the frame height and has the eyes inside the depth of field
+the biggest person who stands, is visible, fills ≥ 0.15 of the frame height – but with the frame covering ≥ 1 m at their distance, so the waving arm is in the picture (`WAVE_MIN_FRAME_HEIGHT_M`; a face close-up doesn't wave) – and has the eyes inside the depth of field
 (like the smile, but swaying in a slow exposure doesn't stop it) waves after a stretch of stillness: a fresh uniform roll between 4 s and 45 s each time the timer restarts – on a
-pointer press, key, wheel or store change (merely moving the mouse doesn't count), and after each wave (`?waveMaxS=<s>` lowers the upper end, for testing). It
+pointer press, key, wheel or store change (merely moving the mouse doesn't count), and after each wave. After a wave (spontaneous or requested) nobody waves on their own for 15 minutes (`WAVE_COOLDOWN_MS`; the time of the last wave is saved, so this holds across reloads – embedded only for the iframe's lifetime, as it keeps nothing). `?waveMaxS=<s>` lowers the upper end and skips the cooldown, for testing. The embedding page can switch spontaneous waving off (`fotosim:config` `autoWave: false`); `fotosim:wave` still works. It
 picks one of three waves at random – both arms overhead, a forearm wave with head tilt, a shy hand-flap at the
 shoulder – and smiles while waving (their own smile, or the curve if they had none); raises the arm in 450 ms, waves for 2.2 s and lowers it in 600 ms; an interruption drops the arm in
 250 ms. Skipped with `prefers-reduced-motion`, a hidden tab or the camera image off screen. In a slow exposure the arm

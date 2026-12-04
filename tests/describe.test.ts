@@ -67,7 +67,7 @@ group('describe', () => {
   it('the config schema lists exactly the ids config accepts', () => {
     const c = configSchema() as Schema;
     const show = c.properties!.show;
-    expect(Object.keys(c.properties!).sort()).toEqual(['lock', 'show']);
+    expect(Object.keys(c.properties!).sort()).toEqual(['autoWave', 'lock', 'show']);
     expect(Object.keys(show.properties!).sort()).toEqual(['controls', 'parts']);
     expect(show.properties!.parts.items!.enum).toEqual([...PART_IDS]);
     expect(show.properties!.controls.items!.enum).toEqual([...CONTROL_IDS]);

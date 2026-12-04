@@ -375,6 +375,16 @@ describe('mountEmbed config', () => {
     post({ type: 'fotosim:config' });
     expect(last()).toMatchObject({ type: 'fotosim:ack', config: {} });
     expect(isLocked('mode')).toBe(false);
+
+    const { autoWaveOn } = await import('../src/ui/sim/waveRequest');
+    post({ type: 'fotosim:config', autoWave: false });
+    expect(last()).toMatchObject({ type: 'fotosim:ack', config: { autoWave: false } });
+    expect(autoWaveOn()).toBe(false);
+    post({ type: 'fotosim:config', autoWave: 'no' });
+    expect(last()).toMatchObject({ type: 'fotosim:error', reason: 'field', field: 'autoWave' });
+    expect(autoWaveOn()).toBe(false); // a rejected config changes nothing
+    post({ type: 'fotosim:config' });
+    expect(autoWaveOn()).toBe(true);
     vi.unstubAllGlobals();
   });
 });

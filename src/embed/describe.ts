@@ -204,6 +204,11 @@ export function configSchema(): JsonSchema {
         description:
           'Gesperrte Funktionen: sichtbar, aber der Lernende kann sie nicht ändern (fotosim:set kann es weiterhin). mode = Modus (Tasten, Moduswahlrad, bei Filmkameras „A“ an Zeitrad und Blendenring). Dazu allSettings ausblenden, denn der vereinfachte Modus stellt Av ein.',
       },
+      autoWave: {
+        type: 'boolean',
+        description:
+          'false: Niemand winkt von sich aus (das Winken nach einer Weile Stillstand mit Teleobjektiv, danach 15 Minuten Pause). Dann winkt nur, wen fotosim:wave darum bittet. Weggelassen = true.',
+      },
     },
   };
 }

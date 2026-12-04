@@ -483,6 +483,11 @@ export type ErrorReason =
 export interface EmbedConfig {
   show?: ShowConfig;
   lock?: LockId[];
+  /**
+   * false: nobody waves on their own (the easter egg after a stretch of stillness); only
+   * `fotosim:wave` makes someone wave. Default (missing) true.
+   */
+  autoWave?: boolean;
 }
 
 export interface StateSnapshot {

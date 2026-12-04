@@ -15,6 +15,7 @@ import { formatNumber } from '../distance';
 import type { ElementId, Motion } from '../../model/types';
 import { loupeFactor, loupeSigma } from '../../model/loupe';
 import { focusOn, setAutofocus, setInfo, setLoupe } from '../../state/actions';
+import { loadLastWave, saveLastWave } from '../../state/persist';
 import { FACE_DEPTH_M } from '../face';
 import { mountLightStepper } from '../lightStepper';
 import type { Store } from '../../state/store';
@@ -22,8 +23,8 @@ import { DRIVER_EYES_M, figure, figureArms } from './figurine';
 import { projection } from './projection';
 import { sceneryFor, type Scenery } from './scenery';
 import { eyesSharp, smiles, type Smile } from './smile';
-import { exposureSamples, idleDelayMs, idleMaxMsFrom, poseAt, requestedWaver, waveCandidate, waveEndMs, waveVisible, WAVE_VARIANTS, type Pose, type Wave } from './wave';
-import { onWaveRequest } from './waveRequest';
+import { cooldownLeftMs, exposureSamples, idleDelayMs, idleMaxMsFrom, poseAt, requestedWaver, waveCandidate, waveEndMs, waveVisible, WAVE_VARIANTS, type Pose, type Wave } from './wave';
+import { onWaveRequest, autoWaveOn } from './waveRequest';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -334,6 +335,7 @@ export function mountSim(root: HTMLElement, store: Store): void {
     const shutterMs = last.d.settings.shutterS * 1000;
     if (wave && !waveVisible(wave, now, shutterMs)) {
       wave = null;
+      saveLastWave(Date.now());
       restartIdle();
     }
     const busy = new Set<PersonId>();
@@ -350,15 +352,20 @@ export function mountSim(root: HTMLElement, store: Store): void {
   let onScreen = false;
   let idleTimer = 0;
   const idleMaxMs = idleMaxMsFrom(location.search);
+  // ?waveMaxS= is for testing: no cooldown then.
+  const cooldownMs = new URLSearchParams(location.search).has('waveMaxS') ? 0 : undefined;
 
   function restartIdle(): void {
     clearTimeout(idleTimer);
-    if (!wave) idleTimer = window.setTimeout(startWave, idleDelayMs(Math.random(), idleMaxMs));
+    if (wave) return;
+    // Still cooling down from the last wave: wait that out, then the stillness on top.
+    const delay = cooldownLeftMs(loadLastWave(), Date.now(), cooldownMs) + idleDelayMs(Math.random(), idleMaxMs);
+    idleTimer = window.setTimeout(startWave, delay);
   }
   function startWave(): void {
     const d = last?.d;
     const id = d && onScreen && !document.hidden && !reducedMotion.matches ? waveCandidate(d, motions) : null;
-    if (!id) return restartIdle();
+    if (!id || !autoWaveOn() || cooldownLeftMs(loadLastWave(), Date.now(), cooldownMs) > 0) return restartIdle();
     wave = { id, variant: Math.floor(Math.random() * WAVE_VARIANTS.length), startMs: performance.now() };
     animate();
   }

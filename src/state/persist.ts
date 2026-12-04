@@ -243,3 +243,23 @@ export function saveSimWidth(px: number | null): void {
     // storage blocked – ignore
   }
 }
+
+// When someone last waved (epoch ms), for the wave's cooldown across reloads. Embedded: in memory only.
+const LAST_WAVE_KEY = 'fotosim.lastWave.v1';
+
+export function loadLastWave(): number | null {
+  try {
+    const v: unknown = JSON.parse(storage().getItem(LAST_WAVE_KEY) ?? 'null');
+    return isPos(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastWave(epochMs: number): void {
+  try {
+    storage().setItem(LAST_WAVE_KEY, JSON.stringify(epochMs));
+  } catch {
+    // storage blocked – ignore
+  }
+}
