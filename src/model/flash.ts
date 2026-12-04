@@ -97,9 +97,14 @@ export const FLASH_TOO_CLOSE_STOPS = 1;
 
 /** Distances are for ambient + flash together; boundaries the ambient light alone already clears are Infinity. */
 export interface FlashZone {
-  /** Closer than this: overexposed even at minimum power. */
+  /**
+   * The ambient light alone is enough: TTL fires the flash at minimum power, as fill flash. Then
+   * `maxRangeM` is how far it still gives GHOST_FULL of the light, and nothing is underexposed.
+   */
+  fill: boolean;
+  /** Closer than this: overexposed even at minimum power (0: the ambient light alone already is). */
   tooCloseM: number;
-  /** Up to here full power is enough for correct exposure. */
+  /** Up to here full power is enough for correct exposure (fill: the flash still gives ≥ 25 % of the light). */
   maxRangeM: number;
   /** Farther than this: ≥ 1 stop underexposed. */
   slightUnderM: number;
@@ -108,17 +113,24 @@ export interface FlashZone {
 }
 
 /**
- * Where the flash helps, given the ambient exposure of the scene (stops). Null when the ambient
- * light alone is enough: TTL then cuts the flash to minimum power and it changes nothing.
+ * Where the flash helps, given the ambient exposure of the scene (stops). When the ambient light
+ * alone is enough, TTL still fires – at minimum power, as fill flash – and the zone says how far
+ * that still counts (`fill`).
  */
-export function flashZone(
-  guideNumber: number,
-  aperture: number,
-  iso: number,
-  ambientStops: number,
-): FlashZone | null {
-  if (ambientStops >= 0) return null;
+export function flashZone(guideNumber: number, aperture: number, iso: number, ambientStops: number): FlashZone {
   const ideal = flashIdealDistanceM(guideNumber, aperture, iso);
+  if (ambientStops >= 0) {
+    // Flash share GHOST_FULL: flash light = ambient · s/(1 − s), at minimum power.
+    const fillFlashStops = ambientStops + Math.log2(GHOST_FULL / (1 - GHOST_FULL)) + FLASH_MIN_POWER_STOPS;
+    const over = 2 ** FLASH_TOO_CLOSE_STOPS - 2 ** ambientStops;
+    return {
+      fill: true,
+      tooCloseM: over > 0 ? ideal / 2 ** ((Math.log2(over) + FLASH_MIN_POWER_STOPS) / 2) : 0,
+      maxRangeM: ideal / 2 ** (fillFlashStops / 2),
+      slightUnderM: Infinity,
+      strongUnderM: Infinity,
+    };
+  }
   // Distance at which ambient + flash (at `powerReduction` below full) reaches `totalStops`.
   const distanceFor = (totalStops: number, powerReduction: number): number => {
     const flashLinear = 2 ** totalStops - 2 ** ambientStops;
@@ -127,6 +139,7 @@ export function flashZone(
     return ideal / 2 ** (fullNeeded / 2);
   };
   return {
+    fill: false,
     tooCloseM: distanceFor(FLASH_TOO_CLOSE_STOPS, FLASH_MIN_POWER_STOPS),
     maxRangeM: distanceFor(0, 0),
     slightUnderM: distanceFor(-1, 0),

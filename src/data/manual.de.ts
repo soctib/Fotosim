@@ -37,7 +37,7 @@ export const PARTS: Record<PartId, ManualEntry> = {
 - Darunter eine Hinweiszeile (${q(t.graph.hintLog)}) und zwei Checkboxen: ${q(t.controls.logScale)} (logarithmische Entfernungsachse, Standard) und ${q(t.controls.details)}.
 - ${q(t.controls.details)} an: zusätzlich die Unschärfekurve, die Linie ${q(t.graph.sharp)} und die y-Achse ${q(t.graph.sharpness)} (in Vielfachen der Schärfegrenze). Unter der Linie gilt etwas als scharf.
 - Logarithmisch aus (linear): Ziehen auf leerer Fläche verschiebt den Ausschnitt, Mausrad oder zwei Finger zoomen, ${q(t.graph.resetView)} setzt zurück. Ganz nah herangezoomt werden die Köpfe zu Profilköpfen mit Nase, Auge und Ohr an ihren echten Entfernungen.
-- Blitz an: farbige Zonen zeigen die Blitzreichweite (${q(t.flash.zoneTooClose)}, ${q(t.flash.zoneRange)}, ${q(t.flash.zoneWeak)}).
+- Blitz an: farbige Zonen zeigen die Blitzreichweite (${q(t.flash.zoneTooClose)}, ${q(t.flash.zoneRange)}, ${q(t.flash.zoneWeak)}). Reicht das Umgebungslicht schon allein, blitzt die Kamera trotzdem, aber nur mit kleinster Leistung zum Aufhellen: Dann heißt die Zone ${q(t.flash.zoneFill)} und reicht so weit, wie der Blitz noch mindestens ein Viertel des Lichts gibt.
 - Mit ${q(t.controls.autofocus)} folgt die Fokuslinie dem Motiv und lässt sich nicht ziehen (Hinweis: ${q(t.graph.hintAutofocus)}).`,
     fields: ['camera.focusDistanceM', 'scene.elements[].distanceM', 'ui.logScale', 'ui.showDetails'],
   },

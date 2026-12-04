@@ -179,7 +179,7 @@ export interface Derived {
   };
   /** Flash on: its zone (null while the ambient light alone is enough) and the TTL power reduction. */
   /** `durationS`: how long the burst lasts (it freezes movement in the flash's share of the light). */
-  flash: { zone: FlashZone | null; powerReductionStops: number; durationS: number } | null;
+  flash: { zone: FlashZone; powerReductionStops: number; durationS: number } | null;
   /** Handheld limits for the photographer's movement (Infinity on a tripod). */
   shake: { limitS: number; limitIsS: number; cls: ShakeClass; blurFactor: number };
   /** Visible persons smeared visibly by movement (movementBlur > 1), nearest first. */

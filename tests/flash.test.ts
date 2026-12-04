@@ -42,7 +42,7 @@ describe('flash', () => {
 
 describe('flash zone', () => {
   it('is ordered and, in the dark, follows the pure guide-number model', () => {
-    const z = flashZone(12, 2.8, 400, -20)!;
+    const z = flashZone(12, 2.8, 400, -20);
     const ideal = flashIdealDistanceM(12, 2.8, 400);
     expect(z.tooCloseM).toBeLessThan(z.maxRangeM);
     expect(z.maxRangeM).toBeLessThan(z.slightUnderM);
@@ -54,30 +54,42 @@ describe('flash zone', () => {
     expect(z.tooCloseM).toBeCloseTo(ideal / 2 ** ((FLASH_MIN_POWER_STOPS + FLASH_TOO_CLOSE_STOPS) / 2), 3);
   });
 
-  it('is gone when the ambient light alone is enough', () => {
-    expect(flashZone(12, 8, 100, 0)).toBeNull();
-    expect(flashZone(12, 8, 100, 1.5)).toBeNull();
+  it('with enough ambient light shows how far the minimum-power fill flash still counts', () => {
+    const ideal = flashIdealDistanceM(12, 8, 100);
+    const z = flashZone(12, 8, 100, 0);
+    expect(z.fill).toBe(true);
+    expect(z.slightUnderM).toBe(Infinity);
+    expect(z.tooCloseM).toBeLessThan(z.maxRangeM);
+    // At maxRangeM the flash at minimum power gives 25 % of the light.
+    const flashThere = flashFullOffsetStops(12, 8, 100, z.maxRangeM) - FLASH_MIN_POWER_STOPS;
+    expect(flashShare(0, flashThere)).toBeCloseTo(0.25, 6);
+    // Too close: ambient + minimum flash = +1 stop.
+    expect(litOffsetStops(0, flashFullOffsetStops(12, 8, 100, z.tooCloseM), FLASH_MIN_POWER_STOPS)).toBeCloseTo(1, 6);
+    expect(z.maxRangeM).toBeLessThan(ideal);
+    // Ambient alone already a stop over: nothing is too close because of the flash.
+    expect(flashZone(12, 8, 100, 1.5).tooCloseM).toBe(0);
+    expect(flashZone(12, 8, 100, -20).fill).toBe(false);
   });
 
   it('ambient light extends the range and removes limits it already clears', () => {
-    const dark = flashZone(12, 4, 100, -10)!;
-    const dim = flashZone(12, 4, 100, -1.5)!; // 1.5 stops under without flash
+    const dark = flashZone(12, 4, 100, -10);
+    const dim = flashZone(12, 4, 100, -1.5); // 1.5 stops under without flash
     expect(dim.maxRangeM).toBeGreaterThan(dark.maxRangeM);
     expect(dim.slightUnderM).toBeGreaterThan(dark.slightUnderM);
     expect(dim.strongUnderM).toBe(Infinity); // never 2 stops under with ambient at −1.5
-    const almost = flashZone(12, 4, 100, -0.5)!;
+    const almost = flashZone(12, 4, 100, -0.5);
     expect(almost.slightUnderM).toBe(Infinity);
     expect(Number.isFinite(almost.tooCloseM)).toBe(true);
     expect(Number.isFinite(almost.maxRangeM)).toBe(true);
   });
 
-  it('derive hides the zone in sunlight even with the flash forced on', () => {
+  it('derive keeps the zone in sunlight with the flash forced on: it fires as fill flash', () => {
     const cam: CameraSettings = { ...initialState.camera, mode: 'M', flashOn: true, aperture: 8, shutterS: 1 / 250, iso: 100 };
     const sun = derive(cam, { ...initialState.scene, lightPresetId: 'sun' });
-    expect(sun.flash).not.toBeNull();
-    expect(sun.flash!.zone).toBeNull();
+    expect(sun.flash!.zone.fill).toBe(true);
+    expect(sun.flash!.powerReductionStops).toBe(FLASH_MIN_POWER_STOPS);
     const room = derive(cam, { ...initialState.scene, lightPresetId: 'livingRoom' });
-    expect(room.flash!.zone).not.toBeNull();
+    expect(room.flash!.zone.fill).toBe(false);
   });
 });
 

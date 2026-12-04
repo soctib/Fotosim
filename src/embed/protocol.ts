@@ -320,11 +320,16 @@ export interface PublicDerived {
   /** Layers blown out to white / sunk to black. */
   dynamicRange: { clipped: Layer[]; crushed: Layer[] };
   /**
-   * Flash on (null when off). `zone`: where the flash helps, m, ambient light included; null while
-   * the ambient light alone is enough. A boundary the ambient light already clears is null.
+   * Flash on (null when off). `zone`: where the flash helps, m, ambient light included (never null
+   * any more; kept nullable for v1). A boundary the ambient light already clears is null.
    */
   flash: {
     zone: {
+      /**
+       * The ambient light alone is enough: the flash fires at minimum power as fill flash;
+       * `maxRangeM` is then how far it still gives ≥ 25 % of the light.
+       */
+      fill: boolean;
       /** Closer: overexposed even at minimum power. */
       tooCloseM: number | null;
       /** Up to here full power is enough for a correct exposure. */

@@ -415,6 +415,8 @@ export const de = {
   flash: {
     zoneTooClose: 'zu nah',
     zoneRange: 'Blitzreichweite',
+    // Ambient light alone is enough: the flash only fills in, at minimum power.
+    zoneFill: 'Blitz hellt auf',
     zoneWeak: 'Blitz zu schwach',
   },
 

@@ -25,7 +25,10 @@ Ships as **one self-contained HTML file** (`npm run build` → `dist/index.html`
 - **Focus line**: vertical, draggable. Tapping an element focuses on it (simulated autofocus).
 - **Depth-of-field band** (near/far limit) shaded.
 - **Flash zone** shaded when the flash is on: too close / range / falling off / no effect. Computed for ambient + flash,
-  so ambient light extends the range; hidden while the ambient light alone is enough (the flash then does nothing).
+  so ambient light extends the range. When the ambient light alone is enough, TTL still fires at minimum power
+  (fill flash): the band then reads "Blitz hellt auf" up to where the flash still gives 25 % of the light (the
+  flash bar's full-ghost mark), fading out beyond; "zu nah" only where minimum power adds ≥ 1 stop over.
+  Never hidden while the flash is on, so it never looks as if the flash didn't fire.
 
 ### 2. Scene panel
 Light situation and a **"Gegenlicht"** (backlight) toggle, plus one compact row per element: visible toggle, movement (persons only), distance as number (read + edit), "focus here" button.

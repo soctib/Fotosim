@@ -395,8 +395,9 @@ function drawFlashZone(z: FlashZone, xOf: (m: number) => number, L: Layout): str
   const h = 12;
   const y = L.plotBottom - h - 2;
   const close = xOf(z.tooCloseM);
-  const range = xOf(z.maxRangeM);
-  const weakEnd = xOf(z.strongUnderM);
+  const range = Math.max(close, xOf(z.maxRangeM));
+  // Fill flash: nothing gets underexposed; the band just fades out past the fill range.
+  const weakEnd = xOf(z.fill ? z.maxRangeM * 2 : z.strongUnderM);
   const weakLabel = Number.isFinite(z.slightUnderM) ? t.flash.zoneWeak : '';
   const label = (x0: number, x1: number, text: string) =>
     x1 - x0 > text.length * 5.6 + 6
@@ -408,7 +409,7 @@ function drawFlashZone(z: FlashZone, xOf: (m: number) => number, L: Layout): str
     <rect class="flash-close" x="${L.left}" y="${y}" width="${Math.max(0, close - L.left)}" height="${h}"/>
     <rect class="flash-range" x="${close}" y="${y}" width="${Math.max(0, range - close)}" height="${h}"/>
     <rect fill="url(#flash-fade)" x="${range}" y="${y}" width="${Math.max(0, weakEnd - range)}" height="${h}"/>
-    ${label(L.left, close, t.flash.zoneTooClose)}${label(close, range, t.flash.zoneRange)}${weakLabel && label(range, weakEnd, weakLabel)}
+    ${label(L.left, close, t.flash.zoneTooClose)}${label(close, range, z.fill ? t.flash.zoneFill : t.flash.zoneRange)}${weakLabel && label(range, weakEnd, weakLabel)}
   </g>`;
 }
 

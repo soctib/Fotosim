@@ -92,7 +92,8 @@ export function publicDerived(d: Derived): P.PublicDerived {
     },
     dynamicRange: { clipped: [...d.dynamicRange.clipped], crushed: [...d.dynamicRange.crushed] },
     flash: d.flash && {
-      zone: d.flash.zone && {
+      zone: {
+        fill: d.flash.zone.fill,
         tooCloseM: finite(d.flash.zone.tooCloseM),
         maxRangeM: finite(d.flash.zone.maxRangeM),
         slightUnderM: finite(d.flash.zone.slightUnderM),
