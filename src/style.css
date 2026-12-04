@@ -1185,14 +1185,25 @@ header {
   }
 }
 
-/* Phones: three upright bars would squeeze the camera image, so they lie flat in a strip below it. */
-@media (max-width: 520px) {
+/*
+ * Too little room beside the image (phones, narrow windows, embeds with side columns): three upright
+ * bars would squeeze the camera image, so they lie flat in a strip below it. Measured on the panel
+ * itself, not the window. The image then fills the width, so the resize grip goes.
+ */
+.preview {
+  container: preview / inline-size;
+}
+@container preview (max-width: 640px) {
   .preview-body {
     grid-template-columns: minmax(0, 1fr);
   }
+  .sim-frame .sim-resize {
+    display: none;
+  }
   .bars {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 6px;
   }
   .bar {
@@ -1886,33 +1897,46 @@ body.embed-show header {
 body.embed-show .preview > summary {
   display: none;
 }
-/* Wider than a phone: one column per shown block, side by side; the image column shrinks to fit. */
+/*
+ * Wider than a phone: the image column takes the room, everything else shown stacks in one column
+ * beside it (in DOM order: camera, controls, infobox, costs). With no side blocks the image column
+ * gets the full width; with the image hidden the side column sits alone on the left.
+ */
 @media (min-width: 761px) {
   body.embed-show .layout {
     grid-template-areas: none;
     grid-template-rows: none;
-    grid-auto-flow: column;
-    grid-template-columns: minmax(0, max-content);
-    grid-auto-columns: minmax(240px, 320px);
-    justify-content: start;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
     max-width: none;
   }
   /* The two-column layout places these by area (ID selectors): undo that here. */
-  body.embed-show .stage,
+  body.embed-show .stage {
+    grid-area: auto;
+    grid-column: 1;
+    grid-row: 1 / span 4;
+  }
   body.embed-show #camera,
   body.embed-show #controls,
-  body.embed-show .col-info,
-  body.embed-show #infobox,
-  body.embed-show #costs {
+  body.embed-show .col-info {
     grid-area: auto;
+    grid-column: 2;
+    width: 320px;
+    margin-bottom: 16px;
   }
-  body.embed-show.cam-view .layout {
-    grid-auto-columns: minmax(300px, 520px);
+  body.embed-show.cam-view #camera,
+  body.embed-show.cam-view #controls,
+  body.embed-show.cam-view .col-info {
+    width: clamp(300px, 42vw, 520px);
   }
   body.embed-show .col-info {
     display: grid;
     gap: 16px;
     align-content: start;
+  }
+  body.embed-show #infobox,
+  body.embed-show #costs {
+    grid-area: auto;
   }
 }
 

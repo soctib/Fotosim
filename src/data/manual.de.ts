@@ -282,6 +282,6 @@ Gesperrte Regler zeigen ${q(t.controls.autoSetHint)}. Welche Werte die Kamera ge
   },
   {
     title: 'Handy-Layout',
-    text: `Unter 761 px Breite eine Spalte in dieser Reihenfolge: Diagramm, Kamerabild mit Balken, ${q(t.outputSize.title)}, Szene, Kamera von oben, Regler, Erklärkasten, Kosten. Hochkant bleibt das Kamerabild beim Scrollen oben stehen (zugeklappt stattdessen das Diagramm). Unter 521 px liegen die Balken als flacher Streifen unter dem Bild. Am Desktop: links Diagramm, Bild und Kästen, rechts Erklärkasten, Kamera und Regler, ab 1400 px eine dritte Spalte für Erklärkasten und Kosten.`,
+    text: `Unter 761 px Breite eine Spalte in dieser Reihenfolge: Diagramm, Kamerabild mit Balken, ${q(t.outputSize.title)}, Szene, Kamera von oben, Regler, Erklärkasten, Kosten. Hochkant bleibt das Kamerabild beim Scrollen oben stehen (zugeklappt stattdessen das Diagramm). Ist das Bildfeld schmaler als 641 px, liegen die Balken als flacher Streifen unter dem Bild. Am Desktop: links Diagramm, Bild und Kästen, rechts Erklärkasten, Kamera und Regler, ab 1400 px eine dritte Spalte für Erklärkasten und Kosten.`,
   },
 ];

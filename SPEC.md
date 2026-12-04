@@ -30,7 +30,7 @@ Ships as **one self-contained HTML file** (`npm run build` → `dist/index.html`
 ### 2. Scene panel
 Light situation and a **"Gegenlicht"** (backlight) toggle, plus one compact row per element: visible toggle, movement (persons only), distance as number (read + edit), "focus here" button.
 
-### 3. Bars (vertical; on phones ≤ 520 px a flat strip below the image)
+### 3. Bars (vertical; a flat strip below the image when the image panel is ≤ 640 px wide – a container query, so phones, narrow windows and embeds alike; the resize grip goes then)
 - **Exposure**: offset in stops, markers at ±1 (slight) and ±2 (strong) under/over.
 - **Noise**: noise index, with "≙ ISO X on full frame".
 - **Movement**: smear of the subject in focus (tracked target, else the visible element nearest the focus distance),
@@ -336,8 +336,9 @@ checks in `publicDerived.ts` and tests in `tests/embed.test.ts` keep it in line 
   holds what the camera really uses (in Av the stored `shutterS` is only the last manual value). Its key set is a
   snapshot test: adding keys keeps `v: 1`, renaming or changing a meaning needs `v: 2`.
 - **Hiding** (`visibility.ts`): `show.parts` / `show.controls` are whitelists; everything else gets
-  `data-embed-hidden` (display none), containers that end up empty disappear, and an embed layout takes over (image
-  column shrinks to fit, one column per shown block; phones unchanged). Values of hidden controls stay settable. The
+  `data-embed-hidden` (display none), containers that end up empty disappear, and an embed layout takes over (≥ 761 px:
+  the image column takes the room, the other shown blocks stack in one side column of 320 px – up to 520 px with
+  the camera view; phones unchanged; with little room the bars drop below the image as everywhere). Values of hidden controls stay settable. The
   camera seen from above is shown whole or not at all (part `camera`); without it the slider column shows.
 - **Locking** (`locks.ts`, `config { lock }`): functions stay visible but the user can't change them; `set` still can.
   `'mode'` disables the other mode buttons (hint "fest eingestellt"), the mode dial (aria-disabled, message on touch)
